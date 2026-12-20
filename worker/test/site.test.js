@@ -1,0 +1,322 @@
+// The Worker-rendered page against the Next.js page it replaced, the card,
+// /out, and what is logged. Fixtures in ./fixtures were taken from the last
+// Next.js build of app/page.js and app/layout.js (baec7fa) before they were
+// removed.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import worker from '../index.js';
+import { checkLatest, forgetSiteData } from '../data.js';
+import { renderPage, renderNotFound } from '../render.js';
+import { OUT } from '../site.js';
+
+const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+const OLD_MAIN = fixture('old-main.html');
+const OLD_HEAD = fixture('old-head.html');
+const OLD_404_BODY = fixture('old-404-body.html');
+const OLD = JSON.parse(fixture('old-page.json'));
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 361.0.0.35.82 (iPhone16,2; iOS 18_1; en_US; en; scale=3.00; 1290x2796; 674117118)';
+
+const LATEST = {
+  episode: 'E079',
+  guest: 'Mitchell Hashimoto',
+  credential: 'Co-Creator of HashiCorp',
+  title: 'How To Be A Great Engineer In The AI Era | Mitchell Hashimoto',
+  date: '2026-12-14',
+  youtubeId: 'qHrXR1KYVjg',
+  codes: { yt: 'hashimoto-yt-site', sp: 'hashimoto-sp-site', ap: 'hashimoto-ap-site' }
+};
+const SITE_DATA = { generated: '2026-12-20T00:00:00.000Z', latest: LATEST };
+
+const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>') + 7);
+const headOf = (html) => html.slice(html.indexOf('<head>') + 6, html.indexOf('</head>'));
+
+// The new page with every /out link turned back into its address and the
+// card removed: what the old page would have been.
+function asOldPage(html) {
+  return mainOf(html)
+    .replace(/<section class="episode-card[\s\S]*?<\/section>/, '')
+    .replace(/href="\/out\/([a-z0-9-]+)\?v=[^"&]+&amp;s=[a-z]+"/g, (_, key) => {
+      assert.ok(OUT.has(key), `unknown key ${key}`);
+      return `href="${OUT.get(key)}"`;
+    });
+}
+
+function fakeEnv({ kv = {}, preview = false, db = true } = {}) {
+  const rows = [];
+  const reads = [];
+  const env = {
+    LINKS: {
+      async get(key, options = {}) {
+        reads.push(key);
+        if (!(key in kv)) return null;
+        const value = kv[key];
+        if (options.type === 'json') return typeof value === 'string' ? JSON.parse(value) : value;
+        return typeof value === 'string' ? value : JSON.stringify(value);
+      }
+    },
+    ASSETS: {
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        if (path === '/robots.txt') return new Response('User-agent: *', { status: 200, headers: { 'content-type': 'text/plain' } });
+        return new Response('not found', { status: 404 });
+      }
+    }
+  };
+  if (db) {
+    env.DB = {
+      prepare(sql) {
+        return { bind: (...values) => ({ run: async () => { rows.push({ sql, values }); return { success: true }; } }) };
+      }
+    };
+  }
+  if (preview) env.PREVIEW = '1';
+  return { env, rows, reads };
+}
+
+async function call(env, url, init = {}) {
+  const waits = [];
+  const ctx = { waitUntil: (p) => waits.push(p) };
+  const response = await worker.fetch(new Request(url, init), env, ctx);
+  await Promise.all(waits);
+  return response;
+}
+
+const COLUMNS = ['ts', 'kind', 'path', 'code', 'episode', 'dest', 'platform', 'post', 'view_id', 'country', 'device', 'ref_host', 'bot'];
+const rowObject = (row) => Object.fromEntries(COLUMNS.map((c, i) => [c, row.values[i]]));
+
+test('without the card, the page is the Next.js page, element for element', () => {
+  const html = renderPage({ view: { viewId: '00000000-0000-4000-8000-000000000000', platform: 'direct' }, latest: null });
+  assert.equal(asOldPage(html), OLD_MAIN.replace(/<!-- -->/g, ''));
+  assert.ok(!html.includes('episode-card'));
+  assert.ok(!/<script/i.test(html), 'no client-side JavaScript');
+});
+
+test('with the card, everything below it is still the old page', () => {
+  const html = renderPage({ view: { viewId: '00000000-0000-4000-8000-000000000000', platform: 'ig' }, latest: checkLatest(SITE_DATA) });
+  assert.ok(html.includes('episode-card'));
+  assert.equal(asOldPage(html), OLD_MAIN.replace(/<!-- -->/g, ''));
+});
+
+test('every link and text of the old page is on the new one', () => {
+  const html = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: checkLatest(SITE_DATA) });
+  const urls = new Set(OUT.values());
+  for (const link of OLD.links) {
+    assert.ok(urls.has(link.href), `missing ${link.href}`);
+    if (link.ariaLabel) assert.ok(html.includes(`aria-label="${link.ariaLabel}"`), link.ariaLabel);
+    if (link.title) assert.ok(html.includes(`title="${link.title}"`), link.title);
+  }
+  assert.equal(new Set(OLD.links.map((l) => l.href)).size, urls.size, 'no address added or lost');
+  const text = html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/&#x27;/g, '\'').replace(/&amp;/g, '&');
+  for (const t of OLD.texts) assert.ok(text.includes(t), `missing text ${t}`);
+  for (const d of OLD.svgPaths) assert.ok(html.includes(`d="${d}"`), 'an icon changed');
+  // Every outbound link opens a new tab through the Worker.
+  const anchors = [...html.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
+  for (const [, href, rest] of anchors) {
+    assert.match(href, /^\/(out|go)\/[a-z0-9-]+\?v=[^"&]+&amp;s=[a-z]+$/, href);
+    assert.ok(rest.startsWith(' target="_blank" rel="noopener"'), href);
+  }
+});
+
+test('the head is the old head, with globals.css in place of the Next.js files', () => {
+  const html = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: null });
+  const old = OLD_HEAD
+    .replace('<meta name="viewport" content="width=device-width, initial-scale=1"/>', '') // Next.js wrote it twice
+    .replace(/<link rel="stylesheet" href="\/_next\/[^"]+" data-precedence="next"\/>/, '<link rel="stylesheet" href="/globals.css"/>')
+    .replace(/<link rel="preload" as="script"[^>]*\/>/, '');
+  assert.equal(headOf(html), old);
+});
+
+test('the 404 page is the old one', () => {
+  const html = renderNotFound();
+  assert.equal(html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')), OLD_404_BODY);
+  assert.ok(headOf(html).includes('<meta name="robots" content="noindex"/>'));
+});
+
+test('the card: shown only with valid data', () => {
+  assert.equal(checkLatest(null), null);
+  assert.equal(checkLatest('nope'), null);
+  assert.equal(checkLatest({}), null);
+  assert.equal(checkLatest({ latest: null }), null);
+  assert.equal(checkLatest({ latest: { ...LATEST, guest: '' } }), null);
+  assert.equal(checkLatest({ latest: { ...LATEST, title: 42 } }), null);
+  assert.equal(checkLatest({ latest: { ...LATEST, youtubeId: 'short' } }), null);
+  assert.equal(checkLatest({ latest: { ...LATEST, youtubeId: 'qHrXR1KYVjg"><script>' } }), null);
+  assert.equal(checkLatest({ latest: { ...LATEST, codes: {} } }), null);
+  assert.equal(checkLatest({ latest: { ...LATEST, codes: { yt: 'Bad Code', sp: '../x' } } }), null);
+  const partial = checkLatest({ latest: { ...LATEST, codes: { yt: 'hashimoto-yt-site', ap: 'x y' } } });
+  assert.deepEqual(partial.codes, { yt: 'hashimoto-yt-site' });
+  const full = checkLatest(SITE_DATA);
+  assert.equal(full.title, 'How To Be A Great Engineer In The AI Era');
+  assert.equal(full.thumbnail, null);
+});
+
+test('the card: guest, credential, title, thumbnail and three buttons through /go', () => {
+  const html = renderPage({ view: { viewId: '11111111-2222-4333-8444-555555555555', platform: 'ig' }, latest: checkLatest(SITE_DATA) });
+  const card = /<section class="episode-card[\s\S]*?<\/section>/.exec(html)[0];
+  assert.ok(card.includes('>Mitchell Hashimoto<'));
+  assert.ok(card.includes('>Co-Creator of HashiCorp<'));
+  assert.ok(card.includes('>How To Be A Great Engineer In The AI Era<'));
+  assert.ok(card.includes('src="https://i.ytimg.com/vi/qHrXR1KYVjg/hqdefault.jpg"'));
+  for (const [dest, label] of [['yt', 'YouTube'], ['sp', 'Spotify'], ['ap', 'Apple Podcasts']]) {
+    assert.ok(card.includes(`href="/go/hashimoto-${dest}-site?v=11111111-2222-4333-8444-555555555555&amp;s=ig" target="_blank" rel="noopener" class="episode-button"`), dest);
+    assert.ok(card.includes(`<span>${label}</span>`), label);
+  }
+  // Card sits between the profile header and the link rows.
+  assert.ok(html.indexOf('social-row') < html.indexOf('episode-card'));
+  assert.ok(html.indexOf('episode-card') < html.indexOf('class="links"'));
+  // Text is escaped.
+  const hostile = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: checkLatest({ latest: { ...LATEST, guest: '<b>x</b>', title: 'a "b" & c' } }) });
+  assert.ok(hostile.includes('&lt;b&gt;x&lt;/b&gt;') && hostile.includes('a &quot;b&quot; &amp; c'));
+});
+
+test('GET /: one view logged with the id the page links carry, card from site:data', async () => {
+  forgetSiteData();
+  const { env, rows, reads } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
+  const res = await call(env, 'https://www.ryanlpeterman.dev/', { headers: { 'user-agent': INSTAGRAM, referer: 'https://l.instagram.com/?u=x' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.match(res.headers.get('cache-control'), /no-cache/);
+  assert.equal(res.headers.get('set-cookie'), null);
+  const html = await res.text();
+  assert.ok(html.includes('episode-card'));
+  assert.ok(reads.includes('site:data') && !reads.includes('site:data:preview'));
+  assert.equal(rows.length, 1);
+  const row = rowObject(rows[0]);
+  assert.equal(row.kind, 'view');
+  assert.equal(row.path, '/');
+  assert.equal(row.episode, 'E079');
+  assert.equal(row.platform, 'ig');
+  assert.equal(row.device, 'ios');
+  assert.equal(row.ref_host, 'l.instagram.com');
+  assert.equal(row.bot, 0);
+  assert.match(row.view_id, UUID);
+  const hrefs = [...html.matchAll(/href="\/(?:out|go)\/[^"?]+\?v=([^"&]+)&amp;s=([a-z]+)"/g)];
+  assert.ok(hrefs.length >= 37);
+  for (const [, v, s] of hrefs) { assert.equal(v, row.view_id); assert.equal(s, 'ig'); }
+  // No IP or user agent is stored.
+  assert.ok(!rows[0].values.some((v) => typeof v === 'string' && (v.includes('Mozilla') || v.includes('Instagram 361'))));
+});
+
+test('each render gets its own view id; HEAD and bots are logged as bots', async () => {
+  forgetSiteData();
+  const { env, rows } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
+  await call(env, 'https://www.ryanlpeterman.dev/', { headers: { 'user-agent': SAFARI } });
+  await call(env, 'https://www.ryanlpeterman.dev/', { headers: { 'user-agent': SAFARI } });
+  const head = await call(env, 'https://www.ryanlpeterman.dev/', { method: 'HEAD', headers: { 'user-agent': SAFARI } });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+  await call(env, 'https://www.ryanlpeterman.dev/', { headers: { 'user-agent': 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)' } });
+  const r = rows.map(rowObject);
+  assert.equal(r.length, 4);
+  assert.notEqual(r[0].view_id, r[1].view_id);
+  assert.deepEqual(r.map((x) => x.bot), [0, 0, 1, 1]);
+  assert.deepEqual(r.map((x) => x.platform), ['direct', 'direct', 'direct', 'direct']);
+});
+
+test('missing or malformed site:data: the page without the card, never an error', async () => {
+  for (const kv of [{}, { 'site:data': '{not json' }, { 'site:data': { latest: { guest: 'x' } } }]) {
+    forgetSiteData();
+    const { env } = fakeEnv({ kv });
+    const res = await call(env, 'https://www.ryanlpeterman.dev/', { headers: { 'user-agent': SAFARI } });
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.ok(!html.includes('episode-card'));
+    assert.ok(html.includes('The Peterman Pod'));
+  }
+});
+
+test('/out/<key>: 302 to the page link, no-store, logged as a click joined to its view', async () => {
+  const { env, rows } = fakeEnv();
+  const v = '11111111-2222-4333-8444-555555555555';
+  const res = await call(env, `https://www.ryanlpeterman.dev/out/newsletter-substack?v=${v}&s=ig`, { headers: { 'user-agent': SAFARI, referer: 'https://www.ryanlpeterman.dev/' } });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), 'https://www.developing.dev/');
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  const row = rowObject(rows[0]);
+  assert.deepEqual(
+    { kind: row.kind, path: row.path, code: row.code, dest: row.dest, platform: row.platform, view_id: row.view_id, bot: row.bot, ref_host: row.ref_host },
+    { kind: 'click', path: '/out/newsletter-substack', code: 'site:newsletter-substack', dest: 'other', platform: 'ig', view_id: v, bot: 0, ref_host: 'www.ryanlpeterman.dev' }
+  );
+  // Every key on the page resolves.
+  for (const [key, url] of OUT) {
+    const r = await call(env, `https://www.ryanlpeterman.dev/out/${key}?v=${v}&s=direct`, { headers: { 'user-agent': SAFARI } });
+    assert.equal(r.status, 302);
+    assert.equal(r.headers.get('location'), url);
+  }
+});
+
+test('/out with an unknown or malformed key goes home', async () => {
+  const { env, rows } = fakeEnv();
+  for (const path of ['/out/no-such-key', '/out', '/out/', '/out/A_B', '/out/a/b']) {
+    const res = await call(env, `https://www.ryanlpeterman.dev${path}?v=abc12345&s=ig`, { headers: { 'user-agent': SAFARI } });
+    assert.equal(res.status, 302, path);
+    assert.equal(res.headers.get('location'), '/', path);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  }
+  assert.equal(rowObject(rows[0]).dest, 'missing');
+  assert.equal(rowObject(rows[0]).code, 'site:no-such-key');
+  assert.equal(rowObject(rows[1]).code, null);
+});
+
+test('/go from the card: a click with the view id and the page platform', async () => {
+  const { env, rows } = fakeEnv({ kv: { 'go:hashimoto-yt-site': { url: 'https://www.youtube.com/watch?v=qHrXR1KYVjg', episode: 'E079', dest: 'yt', platform: 'site', post: 'launch', created: '2026-12-20' } } });
+  const v = '11111111-2222-4333-8444-555555555555';
+  const res = await call(env, `https://www.ryanlpeterman.dev/go/hashimoto-yt-site?v=${v}&s=tt`, { headers: { 'user-agent': SAFARI, referer: 'https://www.ryanlpeterman.dev/' } });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), 'https://www.youtube.com/watch?v=qHrXR1KYVjg');
+  const row = rowObject(rows[0]);
+  assert.equal(row.kind, 'click');
+  assert.equal(row.platform, 'tt');
+  assert.equal(row.view_id, v);
+  assert.equal(row.episode, 'E079');
+  assert.equal(row.dest, 'yt');
+});
+
+test('/go from a post (no view id) is still a go with the post platform', async () => {
+  const { env, rows } = fakeEnv({ kv: { 'go:hashimoto-sp-li': { url: 'https://open.spotify.com/episode/x', episode: 'E079', dest: 'sp', platform: 'li', post: 'launch', created: '2026-12-20' } } });
+  await call(env, 'https://ryanlpeterman.dev/go/hashimoto-sp-li', { headers: { 'user-agent': SAFARI, referer: 'https://www.linkedin.com/' } });
+  const row = rowObject(rows[0]);
+  assert.equal(row.kind, 'go');
+  assert.equal(row.platform, 'li');
+  assert.equal(row.view_id, null);
+});
+
+test('static files pass through; unknown paths get the 404 page; /index.html goes to /', async () => {
+  const { env, rows } = fakeEnv();
+  const robots = await call(env, 'https://www.ryanlpeterman.dev/robots.txt');
+  assert.equal(robots.status, 200);
+  assert.equal(await robots.text(), 'User-agent: *');
+  const missing = await call(env, 'https://www.ryanlpeterman.dev/no-such-page');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.ok((await missing.text()).includes('404: This page could not be found.'));
+  const index = await call(env, 'https://www.ryanlpeterman.dev/index.html?x=1');
+  assert.equal(index.status, 301);
+  assert.equal(index.headers.get('location'), '/?x=1');
+  const apex = await call(env, 'https://ryanlpeterman.dev/out/pod-row?v=abc12345&s=ig');
+  assert.equal(apex.status, 301);
+  assert.equal(apex.headers.get('location'), 'https://www.ryanlpeterman.dev/out/pod-row?v=abc12345&s=ig');
+  assert.equal(rows.length, 0, 'files, 404s and redirects are not logged');
+});
+
+test('preview: reads site:data:preview, writes nothing, asks not to be indexed', async () => {
+  forgetSiteData();
+  for (const db of [true, false]) {
+    const { env, rows, reads } = fakeEnv({ kv: { 'site:data': { latest: { ...LATEST, guest: 'Live Guest' } }, 'site:data:preview': SITE_DATA, 'go:hashimoto-yt-site': { url: 'https://www.youtube.com/watch?v=qHrXR1KYVjg', episode: 'E079', dest: 'yt', platform: 'site' } }, preview: true, db });
+    forgetSiteData();
+    const page = await call(env, 'https://ryanlpeterman-dev-preview.example.workers.dev/', { headers: { 'user-agent': SAFARI } });
+    const html = await page.text();
+    assert.ok(html.includes('>Mitchell Hashimoto<') && !html.includes('Live Guest'));
+    assert.ok(reads.includes('site:data:preview') && !reads.includes('site:data'));
+    assert.equal(page.headers.get('x-robots-tag'), 'noindex');
+    await call(env, 'https://ryanlpeterman-dev-preview.example.workers.dev/out/pod-row?v=abc12345&s=ig', { headers: { 'user-agent': SAFARI } });
+    const go = await call(env, 'https://ryanlpeterman-dev-preview.example.workers.dev/go/hashimoto-yt-site?v=abc12345&s=ig', { headers: { 'user-agent': SAFARI } });
+    assert.equal(go.status, 302);
+    await call(env, 'https://ryanlpeterman-dev-preview.example.workers.dev/go/unknown-yt-li', { headers: { 'user-agent': SAFARI } });
+    assert.equal(rows.length, 0);
+  }
+});

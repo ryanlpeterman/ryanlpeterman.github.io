@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { botClass } from '../bot.js';
+import { platformOf, deviceOf, refHost } from '../platform.js';
+import { codeFromPath, parseCode } from '../go.js';
+
+const UA = {
+  safari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  chrome: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  instagram: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 361.0.0.35.82 (iPhone16,2; iOS 18_1; en_US; en; scale=3.00; 1290x2796; 674117118)',
+  threads: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Barcelona 361.0.0.35.82 (iPhone16,2; iOS 18_1; en_US; en; scale=3.00; 1290x2796; 674117118)',
+  facebook: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 [FBAN/FBIOS;FBAV/489.0.0.60.109;FBBV/661324553;FBDV/iPhone16,2;FBMD/iPhone;FBSN/iOS;FBSV/18.1;FBSS/3;FBID/phone;FBLC/en_US;FBOP/5]',
+  linkedinApp: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]/9.30.3462',
+  tiktok: 'Mozilla/5.0 (Linux; Android 14; Pixel 8a Build/AP2A.240805.005; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36 musical_ly_2023700040 JsSdk/1.0 NetType/WIFI Channel/googleplay AppName/musical_ly app_version/37.0.4 ByteLocale/en BytedanceWebview/d8a21c6',
+  twitterApp: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/10.70',
+  linkedinBot: 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
+  twitterBot: 'Twitterbot/1.0',
+  facebookBot: 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+  slack: 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
+  bluesky: 'Mozilla/5.0 (compatible; Bluesky Cardyb/1.1; +mailto:support@bsky.app)',
+  google: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+  whatsapp: 'WhatsApp/2.23.20.0 A',
+  curl: 'curl/8.7.1',
+  python: 'python-requests/2.32.3',
+  headless: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36'
+};
+
+test('people, in browsers and in-app browsers, are not bots', () => {
+  for (const k of ['safari', 'chrome', 'instagram', 'threads', 'facebook', 'linkedinApp', 'tiktok', 'twitterApp']) {
+    assert.equal(botClass({ userAgent: UA[k] }), 0, k);
+  }
+});
+
+test('crawlers, previewers and scripts are bots', () => {
+  for (const k of ['linkedinBot', 'twitterBot', 'facebookBot', 'slack', 'bluesky', 'google', 'whatsapp', 'curl', 'python', 'headless']) {
+    assert.equal(botClass({ userAgent: UA[k] }), 1, k);
+  }
+  assert.equal(botClass({ userAgent: '' }), 1);
+  assert.equal(botClass({ method: 'HEAD', userAgent: UA.safari }), 1);
+});
+
+test('our own link check is class 2, whatever sends it', () => {
+  assert.equal(botClass({ userAgent: UA.curl, linkCheck: '1' }), 2);
+  assert.equal(botClass({ userAgent: UA.safari, linkCheck: '1' }), 2);
+  assert.equal(botClass({ userAgent: UA.safari, linkCheck: '0' }), 0);
+});
+
+test('platform: path, then s, then referrer, then app, then direct', () => {
+  assert.equal(platformOf({ path: '/ig', s: 'li', referer: 'https://t.co/x', userAgent: UA.tiktok }), 'ig');
+  assert.equal(platformOf({ path: '/', s: 'li', referer: 'https://t.co/x' }), 'li');
+  assert.equal(platformOf({ path: '/', referer: 'https://l.instagram.com/?u=x' }), 'ig');
+  assert.equal(platformOf({ path: '/', referer: 'https://lnkd.in/abc' }), 'li');
+  assert.equal(platformOf({ path: '/', referer: 'https://www.linkedin.com/feed/' }), 'li');
+  assert.equal(platformOf({ path: '/', referer: 'https://t.co/abc' }), 'x');
+  assert.equal(platformOf({ path: '/', referer: 'https://l.threads.com/?u=x' }), 'th');
+  assert.equal(platformOf({ path: '/', referer: 'https://bsky.app/profile/x' }), 'bs');
+  assert.equal(platformOf({ path: '/', referer: 'https://www.youtube.com/redirect?q=x' }), 'yt');
+  assert.equal(platformOf({ path: '/', referer: 'https://www.tiktok.com/@x' }), 'tt');
+  assert.equal(platformOf({ path: '/', referer: 'https://l.facebook.com/l.php' }), 'fb');
+  assert.equal(platformOf({ path: '/', userAgent: UA.instagram }), 'ig');
+  assert.equal(platformOf({ path: '/', userAgent: UA.threads }), 'th');
+  assert.equal(platformOf({ path: '/', userAgent: UA.linkedinApp }), 'li');
+  assert.equal(platformOf({ path: '/', userAgent: UA.tiktok }), 'tt');
+  assert.equal(platformOf({ path: '/', userAgent: UA.facebook }), 'fb');
+  assert.equal(platformOf({ path: '/', userAgent: UA.twitterApp }), 'x');
+  assert.equal(platformOf({ path: '/', referer: 'https://www.google.com/', userAgent: UA.chrome }), 'direct');
+  assert.equal(platformOf({ path: '/igloo', s: 'nope' }), 'direct');
+  assert.equal(platformOf({ path: '/', referer: 'https://notinstagram.com.evil.example/' }), 'direct');
+  assert.equal(platformOf({}), 'direct');
+});
+
+test('device and referrer host', () => {
+  assert.equal(deviceOf(UA.safari), 'ios');
+  assert.equal(deviceOf(UA.tiktok), 'android');
+  assert.equal(deviceOf(UA.chrome), 'desktop');
+  assert.equal(deviceOf(UA.curl), 'other');
+  assert.equal(refHost('https://L.Instagram.com/?u=1'), 'l.instagram.com');
+  assert.equal(refHost('not a url'), '');
+  assert.equal(refHost(''), '');
+});
+
+test('code from path', () => {
+  assert.equal(codeFromPath('/go/hashimoto-yt-li'), 'hashimoto-yt-li');
+  assert.equal(codeFromPath('/go/Hashimoto-YT-li/'), 'hashimoto-yt-li');
+  assert.equal(codeFromPath('/go/evans52-sp-th-q3'), 'evans52-sp-th-q3');
+  for (const bad of ['/go', '/go/', '/go/a/b', '/go/a_b', '/go/-a', '/go/a--b', '/go/%zz', '/go/' + 'a'.repeat(81), '/gone/x', '/go/a.b']) {
+    assert.equal(codeFromPath(bad), null, bad);
+  }
+});
+
+test('code parts, read from the right', () => {
+  assert.deepEqual(parseCode('hashimoto-yt-li'), { slug: 'hashimoto', dest: 'yt', platform: 'li', post: 'launch' });
+  assert.deepEqual(parseCode('peyton-jones-sp-th'), { slug: 'peyton-jones', dest: 'sp', platform: 'th', post: 'launch' });
+  assert.deepEqual(parseCode('evans52-tr-th-q3'), { slug: 'evans52', dest: 'tr', platform: 'th', post: 'q3' });
+  assert.deepEqual(parseCode('ricky-ap-site'), { slug: 'ricky', dest: 'ap', platform: 'site', post: 'launch' });
+  assert.equal(parseCode('hashimoto'), null);
+  assert.equal(parseCode('yt-li'), null);
+  assert.equal(parseCode('hashimoto-zz-li'), null);
+});

@@ -1,0 +1,152 @@
+// The page's own content: every row, social icon, About-me link and post, in
+// the order the page shows them. Each outbound link has a key; the page links
+// to /out/<key> and OUT below is the one table that turns a key back into its
+// address (worker/out.js). A key names a place on the page, so the same
+// address in two places has two keys and a click says which one was used.
+//
+// Ported from app/page.js (Next.js, removed 2026-12-20). Text and addresses
+// are unchanged.
+import { ICONS } from './icons.js';
+
+const YOUTUBE_CHANNEL = 'https://www.youtube.com/@RyanLPeterman/';
+const KICKSTARTER = 'https://www.kickstarter.com/projects/ryanlpeterman/compose-simple-ergonomics-beautifully-done';
+const SUBSTACK = 'https://www.developing.dev/';
+const ZUCK_IG = 'https://www.instagram.com/p/CkihQRtO5yO/';
+const ZUCK_FB = 'https://www.facebook.com/4/videos/884058129426425/';
+const IG_COMPUTE_POST = 'https://engineering.fb.com/2022/11/04/video-engineering/instagram-video-processing-encoding-reduction/';
+const QUIT_POST = 'https://www.developing.dev/p/i-quit-my-job';
+
+export const PROFILE = {
+  name: 'Ryan Peterman',
+  bio: ['Building the podcast & ergonomic keyboard I wish existed', 'ex-software engineer @instagram, @meta']
+};
+
+export const META = {
+  title: 'Ryan Peterman',
+  description: 'Ryan Peterman — AI/ML engineer, writer of The Peterman Post, host of The Peterman Pod. All my links in one place.'
+};
+
+export const SOCIALS = [
+  { key: 'social-x', label: 'X', url: 'https://x.com/ryanlpeterman', icon: ICONS.x },
+  { key: 'social-linkedin', label: 'LinkedIn', url: 'https://www.linkedin.com/in/ryanlpeterman/', icon: ICONS.linkedin },
+  { key: 'social-threads', label: 'Threads', url: 'https://www.threads.com/@ryanlpeterman', icon: ICONS.threads },
+  { key: 'social-tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@ryanlpeterman', icon: ICONS.tiktok },
+  { key: 'social-instagram', label: 'Instagram', url: 'https://instagram.com/ryanlpeterman', icon: ICONS.instagram },
+  { key: 'social-youtube', label: 'YouTube', url: YOUTUBE_CHANNEL, icon: ICONS.youtube }
+];
+
+// Each row: the whole row links where its first icon does (rowKey).
+export const ROWS = [
+  {
+    title: 'The Peterman Pod',
+    sub: 'New episodes weekly',
+    rowKey: 'pod-row',
+    platforms: [
+      { key: 'pod-youtube', label: 'YouTube', url: YOUTUBE_CHANNEL, color: '#ff0000', icon: ICONS.youtube },
+      { key: 'pod-spotify', label: 'Spotify', url: 'https://open.spotify.com/show/0MX9PyeCzDhdlyRv6slwIX', color: '#1db954', icon: ICONS.spotify },
+      { key: 'pod-apple', label: 'Apple Podcasts', url: 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835', color: '#a970ff', icon: ICONS.apple }
+    ]
+  },
+  {
+    title: 'Compose',
+    sub: 'Ultra-low profile keyboard I’m building',
+    rowKey: 'compose-row',
+    platforms: [
+      { key: 'compose-kickstarter', label: 'Kickstarter', url: KICKSTARTER, color: '#05ce78', icon: ICONS.kickstarter },
+      { key: 'compose-newsletter', label: 'Newsletter (Substack)', url: 'https://read.compose.llc/', color: '#ff6719', icon: ICONS.substack }
+    ]
+  },
+  {
+    title: 'The Peterman Post',
+    sub: 'My newsletter · 100k+ subscribers',
+    rowKey: 'newsletter-row',
+    platforms: [
+      { key: 'newsletter-substack', label: 'Substack', url: SUBSTACK, color: '#ff6719', icon: ICONS.substack }
+    ]
+  }
+];
+
+// About me: each item is a list of pieces, text or { key, url, text }. Text
+// pieces are written as they read, spaces included.
+export const ABOUT = [
+  [
+    'Got promoted to Staff at Instagram 3 years out of college through a combination of luck and hard work (Mark Zuckerberg talking about part of my Staff promo work on his ',
+    { key: 'about-zuck-ig', url: ZUCK_IG, text: 'IG' },
+    ' and ',
+    { key: 'about-zuck-fb', url: ZUCK_FB, text: 'FB' },
+    ' - ',
+    { key: 'about-blog-post', url: IG_COMPUTE_POST, text: 'technical blog post I wrote here' },
+    ').'
+  ],
+  [
+    'Shared what I learned ',
+    { key: 'about-substack', url: SUBSTACK, text: 'on my Substack' },
+    ' and ',
+    { key: 'about-100k', url: 'https://www.developing.dev/p/100000', text: 'grew it to 100k subscribers' },
+    '.'
+  ],
+  [
+    'Started a podcast and ',
+    { key: 'about-quit', url: QUIT_POST, text: 'quit my job' },
+    ' to work on it full time. Interviewing top technical folks to share their learnings.'
+  ],
+  [
+    'I\'m also ',
+    { key: 'about-keyboard', url: KICKSTARTER, text: 'building an ergonomic keyboard' },
+    ' because I didn\'t see any options that fit what I wanted.'
+  ]
+];
+
+export const POSTS = [
+  { key: 'post-quit', year: 2026, title: 'I Quit My Job', url: QUIT_POST },
+  { key: 'post-quality-of-life', year: 2025, title: 'What To Buy That Improves Quality of Life', url: 'https://www.developing.dev/p/what-to-buy-that-improves-quality' },
+  { key: 'post-confidence', year: 2024, title: 'Engineering Confidence', url: 'https://www.developing.dev/p/engineering-confidence' },
+  { key: 'post-promoted', year: 2024, title: 'How To Get Promoted (Without Getting Lucky)', url: 'https://www.developing.dev/p/how-to-get-promoted-without-getting' },
+  { key: 'post-scaling', year: 2024, title: 'Scaling Yourself', url: 'https://www.developing.dev/p/scaling-yourself' },
+  { key: 'post-write', year: 2023, title: 'Why Engineers Need To Write', url: 'https://www.developing.dev/p/why-engineers-need-to-write' },
+  {
+    key: 'post-ig-compute',
+    year: 2022,
+    title: 'Reducing Instagram’s Basic Video Compute Time by 94%',
+    url: IG_COMPUTE_POST,
+    credibility: {
+      zuck: [
+        { key: 'post-ig-compute-zuck-ig', label: 'Zuck’s IG', url: ZUCK_IG },
+        { key: 'post-ig-compute-zuck-fb', label: 'Zuck’s FB', url: ZUCK_FB }
+      ],
+      outlets: [
+        { key: 'post-ig-compute-ex1', url: 'https://thenewstack.io/how-instagram-prepared-for-a-tsunami-of-high-definition-video/' },
+        { key: 'post-ig-compute-ex2', url: 'https://siliconangle.com/2022/11/04/meta-develops-new-hardware-efficient-video-processing-method/' },
+        { key: 'post-ig-compute-ex3', url: 'https://interestingengineering.com/culture/instagram-decreases-video-compute-time-by-94-without-updating-hardware' }
+      ]
+    }
+  },
+  { key: 'post-video-ads', year: 2021, title: 'Making Instagram Video Ads Performant', url: 'https://about.instagram.com/blog/engineering/making-instagram-video-ads-performant' },
+  { key: 'post-threads-latency', year: 2021, title: 'Cutting Threads’ Send Latency in Half', url: 'https://about.instagram.com/blog/engineering/cutting-threads-send-latency-in-half' },
+  { key: 'post-video-latency', year: 2020, title: 'Video Processing Latency Improvements', url: 'https://instagram-engineering.com/video-upload-latency-improvements-at-instagram-bcf4b4c5520a' }
+];
+
+// key → address, built once from everything above.
+function buildOut() {
+  const out = new Map();
+  const add = (key, url) => {
+    if (out.has(key)) throw new Error(`duplicate link key ${key}`);
+    out.set(key, url);
+  };
+  for (const s of SOCIALS) add(s.key, s.url);
+  for (const r of ROWS) {
+    add(r.rowKey, r.platforms[0].url);
+    for (const p of r.platforms) add(p.key, p.url);
+  }
+  for (const item of ABOUT) for (const piece of item) if (typeof piece === 'object') add(piece.key, piece.url);
+  for (const p of POSTS) {
+    add(p.key, p.url);
+    if (p.credibility) {
+      for (const c of p.credibility.zuck) add(c.key, c.url);
+      for (const o of p.credibility.outlets) add(o.key, o.url);
+    }
+  }
+  return out;
+}
+
+export const OUT = buildOut();

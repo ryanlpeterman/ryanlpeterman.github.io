@@ -1,0 +1,32 @@
+{
+  // ryanlpeterman.dev: the page, the /go/<code> short links and the click
+  // log, as one Cloudflare Worker (podcast-production
+  // docs/LINK_ATTRIBUTION_PLAN.md). Deployed with `npm run deploy`
+  // (scripts/deploy.sh). The preview Worker is wrangler.preview.jsonc.
+  "name": "ryanlpeterman-dev",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  // The whole domain. The apex is answered here too: /go/* directly, every
+  // other path with a 301 to www (worker/index.js). These two routes were
+  // created through the API at the cutover (2026-12-20); deploying with them
+  // listed keeps them on this Worker.
+  "routes": [
+    { "pattern": "www.ryanlpeterman.dev/*", "zone_name": "ryanlpeterman.dev" },
+    { "pattern": "ryanlpeterman.dev/*", "zone_name": "ryanlpeterman.dev" }
+  ],
+  "assets": {
+    "directory": "./static",
+    "binding": "ASSETS",
+    // The Worker sees every request: the apex redirects to www, / is
+    // rendered, /go/* and /out/* redirect, the rest is a file from ./static
+    // or the Worker's own 404 page.
+    "run_worker_first": true
+  },
+  "kv_namespaces": [
+    { "binding": "LINKS", "id": "7ee7dc13d8f34e3292f492f853a018f8" }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "links", "database_id": "ee4c44ef-eea3-4240-9354-15f5c5f79c7f" }
+  ]
+}

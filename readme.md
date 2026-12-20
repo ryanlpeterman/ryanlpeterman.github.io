@@ -1,22 +1,60 @@
 # ryanlpeterman.dev
 
-Personal link-in-bio site. A single static page built with Next.js (App
-Router, static export) and deployed to GitHub Pages.
+Personal link-in-bio site, served by one Cloudflare Worker
+(`ryanlpeterman-dev`) on `www.ryanlpeterman.dev/*` and `ryanlpeterman.dev/*`.
+The Worker renders the page itself (no React, no client-side JavaScript),
+answers the `/go/<code>` short links, and logs page views and clicks to D1.
+Plan and history: podcast-production `docs/LINK_ATTRIBUTION_PLAN.md` and
+`links/MIGRATION_LOG.md`.
 
 ## Develop
 
-- `npm ci` — install dependencies
-- `npm run dev` — local dev server at `http://localhost:3000`
-- `npm run build` — static export to `./out`
+- `npm test` — the Worker's tests (`node --test`, no dependencies)
+- `npm run dev` — `wrangler dev --local` at `http://localhost:8799` (local KV
+  and D1 only)
+- `npm run build` — bundle the Worker without uploading (`wrangler deploy
+  --dry-run`)
 
 ## Deploy
 
-Push to `master`. GitHub Actions (`.github/workflows/nextjs.yml`) builds
-`./out` and deploys it to Pages. The custom domain comes from
-`public/CNAME` (`www.ryanlpeterman.dev`).
+From Ryan's Mac Studio:
+
+- `npm run deploy:preview` — build, test, then deploy the same code as a
+  separate Worker, `ryanlpeterman-dev-preview`, at
+  `https://ryanlpeterman-dev-preview.ryanlpeterman-dev.workers.dev`
+  (`wrangler.preview.jsonc`: no routes, no D1, `PREVIEW = "1"`; it reads KV
+  `site:data:preview` and writes nothing).
+- `npm run deploy` — build, test, then `wrangler deploy` the live Worker
+  (`wrangler.jsonc`, with its two routes).
+
+Both run `scripts/deploy.sh`, which reads the Cloudflare token and account id
+from `~/.config/secrets/cloudflare/` at run time and never prints them. Undo a
+live deploy with `wrangler rollback` (same environment variables).
+
+Pushing to GitHub is source control only; it deploys nothing to Cloudflare.
+GitHub Pages (`.github/workflows/nextjs.yml`, `public/CNAME`) is the
+temporary fallback for resolvers that still cache GitHub's addresses; the
+workflow and `public/CNAME` will be removed once that fallback is switched
+off. The workflow builds Next.js, which is no longer in this repo, so a push
+now fails that build and Pages keeps serving its last deployment.
 
 ## Structure
 
-- `app/page.js` — the page; links, posts, and socials live in data arrays at the top
-- `app/globals.css` — all styling (design tokens in `:root`)
-- `public/` — avatar, favicons, CNAME, robots/sitemap
+- `worker/index.js` — routing: `/go/*`, the apex 301 to `www`, `/`, `/out/*`,
+  static files, the 404 page
+- `worker/render.js` — the page and the 404 page as HTML strings
+- `worker/site.js` — the page's content (rows, socials, About me, posts) and
+  `OUT`, the table of its outbound links by key
+- `worker/icons.js` — the SVG icons
+- `worker/data.js` — the latest-episode card's data from KV `site:data`
+  (published by the Studio), cached a minute
+- `worker/page.js` — `/` (one `view` row per render, with a fresh view id)
+  and `/out/<key>` (302, one `click` row joined to the view)
+- `worker/go.js` — `/go/<code>` short links (KV `go:<code>`)
+- `worker/bot.js`, `worker/platform.js`, `worker/log.js`, `worker/schema.sql`
+  — the bot rule, where a visitor came from, the D1 insert, the table
+- `worker/test/` — tests; `fixtures/` holds the last Next.js build of the page
+  that the rendered page is checked against
+- `static/` — `globals.css` (all styling, design tokens in `:root`), avatar,
+  favicons, robots.txt, sitemap.xml
+- No cookies, no IP addresses, no user-agent strings are stored.

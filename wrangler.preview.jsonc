@@ -1,0 +1,24 @@
+{
+  // The preview: the same code as a separate Worker, only at its workers.dev
+  // address. `npm run deploy:preview` (scripts/deploy.sh preview).
+  //
+  // It cannot touch the domain or the click log:
+  // - no routes and no custom domains, so wrangler never calls the zone's
+  //   routes API for it (scripts/deploy.sh refuses this file if a route,
+  //   custom domain or D1 key appears in it);
+  // - no D1 binding, and PREVIEW = "1" makes worker/log.js write nothing;
+  // - it reads its page data from KV site:data:preview, not site:data.
+  "name": "ryanlpeterman-dev-preview",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "vars": { "PREVIEW": "1" },
+  "assets": {
+    "directory": "./static",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "kv_namespaces": [
+    { "binding": "LINKS", "id": "7ee7dc13d8f34e3292f492f853a018f8" }
+  ]
+}

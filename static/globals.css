@@ -269,6 +269,111 @@ a {
 }
 
 /* ------------------------------------------------------------------ */
+/* Latest episode card                                                 */
+/* ------------------------------------------------------------------ */
+
+.episode-card {
+  margin-top: 40px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.episode-card + .links {
+  margin-top: 12px;
+}
+
+.episode-thumb {
+  display: block;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-bottom: 1px solid var(--border);
+}
+
+.episode-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.episode-body {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 0;
+}
+
+.episode-eyebrow {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.episode-guest {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.episode-credential {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+.episode-title {
+  margin-top: 10px;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.episode-buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 16px 20px 20px;
+}
+
+.episode-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 140ms ease, border-color 140ms ease,
+    transform 140ms ease;
+}
+
+.episode-button svg {
+  flex-shrink: 0;
+}
+
+.episode-button:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-hover);
+  transform: translateY(-2px);
+}
+
+/* ------------------------------------------------------------------ */
 /* Technical posts                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -401,5 +506,26 @@ a {
   .link-button {
     padding: 14px 16px;
     gap: 14px;
+  }
+
+  .episode-body {
+    padding: 14px 16px 0;
+  }
+
+  .episode-guest {
+    font-size: 26px;
+  }
+
+  .episode-buttons {
+    gap: 6px;
+    padding: 14px 16px 16px;
+  }
+
+  .episode-button {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 60px;
+    padding: 8px 4px;
+    font-size: 12.5px;
   }
 }
