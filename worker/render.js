@@ -35,6 +35,13 @@ function head({ noindex = false } = {}) {
     + '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>'
     + `<title>${escapeHtml(META.title)}</title>`
     + `<meta name="description" content="${escapeHtml(META.description)}"/>`
+    // What a link to the page shows when it is shared.
+    + (noindex ? '' : (
+      '<meta property="og:type" content="website"/><meta property="og:url" content="https://www.ryanlpeterman.dev/"/>'
+      + `<meta property="og:title" content="${escapeHtml(META.title)}"/><meta property="og:description" content="${escapeHtml(META.description)}"/>`
+      + '<meta property="og:image" content="https://www.ryanlpeterman.dev/avatar.png"/><meta property="og:image:width" content="512"/><meta property="og:image:height" content="512"/>'
+      + '<meta name="twitter:card" content="summary"/>'
+    ))
     + '<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&amp;display=swap" rel="stylesheet"/>';
 }
 

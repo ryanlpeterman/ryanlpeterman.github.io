@@ -127,13 +127,19 @@ test('the head is the old head, with globals.css in place of the Next.js files',
     .replace('<meta name="viewport" content="width=device-width, initial-scale=1"/>', '') // Next.js wrote it twice
     .replace(/<link rel="stylesheet" href="\/_next\/[^"]+" data-precedence="next"\/>/, '<link rel="stylesheet" href="/globals.css"/>')
     .replace(/<link rel="preload" as="script"[^>]*\/>/, '');
-  assert.equal(headOf(html), old);
+  // The share tags are the one addition (the old page had none).
+  const head = headOf(html);
+  const shareTags = head.slice(head.indexOf('<meta property="og:type"'), head.indexOf('<link href="https://fonts.googleapis.com/css2'));
+  assert.match(shareTags, /og:title" content="Ryan Peterman"/);
+  assert.match(shareTags, /og:image" content="https:\/\/www\.ryanlpeterman\.dev\/avatar\.png"/);
+  assert.equal(head.replace(shareTags, ''), old);
 });
 
 test('the 404 page is the old one', () => {
   const html = renderNotFound();
   assert.equal(html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')), OLD_404_BODY);
   assert.ok(headOf(html).includes('<meta name="robots" content="noindex"/>'));
+  assert.ok(!headOf(html).includes('og:'));
 });
 
 test('the card: shown only with valid data', () => {

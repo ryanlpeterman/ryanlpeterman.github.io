@@ -97,3 +97,37 @@ test('code parts, read from the right', () => {
   assert.equal(parseCode('yt-li'), null);
   assert.equal(parseCode('hashimoto-zz-li'), null);
 });
+
+// ---- link previewers get a card, everyone else the redirect
+
+import { handleGo } from '../go.js';
+
+function goEnv(values) {
+  return { LINKS: { get: async (key) => (key in values ? JSON.parse(values[key]) : null) }, DB: { prepare: () => ({ bind: () => ({ run: async () => ({}) }) }) } };
+}
+const goCtx = { waitUntil: (p) => { Promise.resolve(p).catch(() => {}); } };
+const ask = (code, headers) => new Request(`https://ryanlpeterman.dev/go/${code}`, { headers });
+const RECORD = JSON.stringify({ url: 'https://www.youtube.com/watch?v=abc', episode: 'E900', dest: 'yt', platform: 'bs', post: 'launch', created: '2026-12-20' });
+const OG = JSON.stringify({ title: 'A "Great" <Title> | Guest', image: 'https://i.ytimg.com/vi/abc/maxresdefault.jpg' });
+
+test('a previewer gets the episode card; a person, a check and an episode with no card get the 302', async () => {
+  const env = goEnv({ 'go:prev-yt-bs': RECORD, 'og:E900': OG });
+  const card = await handleGo(ask('prev-yt-bs', { 'user-agent': 'Mozilla/5.0 (compatible; Bluesky Cardyb/1.1)' }), env, goCtx);
+  assert.equal(card.status, 200);
+  const html = await card.text();
+  assert.match(html, /<meta property="og:title" content="A &quot;Great&quot; &lt;Title&gt; \| Guest">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/i\.ytimg\.com\/vi\/abc\/maxresdefault\.jpg">/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/ryanlpeterman\.dev\/go\/prev-yt-bs">/);
+  assert.match(html, /Watch the full episode on YouTube/);
+
+  const person = await handleGo(ask('prev-yt-bs', { 'user-agent': 'Mozilla/5.0 (iPhone) Safari/605' }), env, goCtx);
+  assert.equal(person.status, 302);
+  assert.equal(person.headers.get('location'), 'https://www.youtube.com/watch?v=abc');
+
+  const check = await handleGo(ask('prev-yt-bs', { 'user-agent': 'Twitterbot/1.0', 'x-link-check': '1' }), env, goCtx);
+  assert.equal(check.status, 302);
+
+  const bare = goEnv({ 'go:bare-yt-bs': RECORD.replace('E900', 'E901') });
+  const none = await handleGo(ask('bare-yt-bs', { 'user-agent': 'LinkedInBot/1.0' }), bare, goCtx);
+  assert.equal(none.status, 302);
+});

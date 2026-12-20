@@ -5,6 +5,13 @@
 // 302 and no-store, never 301: a cached redirect would not be counted and
 // could not be corrected. An unknown code goes to the home page, never to an
 // error. Codes are permanent.
+//
+// A link previewer (the crawler a platform sends to build a link's card) gets
+// a small page with the episode's title and thumbnail instead of the 302,
+// from KV key og:<E###> → { title, image }. Left to follow the redirect, each
+// platform builds whatever card it can from the destination, and some build
+// none (Bluesky shows a bare "YouTube" for a redirect to a video). No og
+// record, or our own check: the 302 as ever.
 import { botClassOf } from './bot.js';
 import { deviceOf, platformOf, refHost } from './platform.js';
 import { logEvent } from './log.js';
@@ -48,6 +55,52 @@ async function lookup(env, code) {
   return ok;
 }
 
+const PREVIEWER = /facebookexternalhit|facebot|linkedinbot|twitterbot|cardyb|slackbot|discordbot|whatsapp|telegrambot|skypeuripreview|pinterest|redditbot|mastodon|embedly|iframely/i;
+const ACTION = { yt: 'Watch the full episode on YouTube', sp: 'Listen to the full episode on Spotify', ap: 'Listen to the full episode on Apple Podcasts', tr: 'Read the full transcript' };
+const ogMemory = new Map();
+
+export function isPreviewer(request) {
+  return request.method === 'GET' && request.headers.get('x-link-check') !== '1' && PREVIEWER.test(request.headers.get('user-agent') || '');
+}
+
+async function lookupOg(env, episode) {
+  if (!episode) return null;
+  const hit = ogMemory.get(episode);
+  if (hit && Date.now() - hit.at < MEMORY_MS) return hit.og;
+  const og = await env.LINKS.get(`og:${episode}`, { type: 'json', cacheTtl: 60 });
+  const ok = og && typeof og.title === 'string' && og.title.trim() && typeof og.image === 'string' && /^https:\/\//.test(og.image) ? og : null;
+  ogMemory.set(episode, { at: Date.now(), og: ok });
+  return ok;
+}
+
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// The card a previewer reads. A person who somehow lands here is sent on by
+// the script; previewers do not run it.
+export function previewPage({ code, record, og }) {
+  const title = esc(og.title), image = esc(og.image), dest = esc(record.url);
+  const about = esc(ACTION[record.dest] || 'The Peterman Pod');
+  const self = esc(`https://ryanlpeterman.dev/go/${code}`);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>
+<meta name="description" content="${about}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="The Peterman Pod">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${about}">
+<meta property="og:image" content="${image}">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="${title}">
+<meta property="og:url" content="${self}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${about}">
+<meta name="twitter:image" content="${image}">
+<meta name="robots" content="noindex">
+<script>location.replace(${JSON.stringify(record.url).replace(/</g, '\\u003c')})</script>
+</head><body><p><a href="${dest}">${title}</a></p></body></html>`;
+}
+
 const redirect = (location) => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store' } });
 
 export async function handleGo(request, env, ctx) {
@@ -78,5 +131,10 @@ export async function handleGo(request, env, ctx) {
     ref_host: refHost(referer),
     bot: botClassOf(request)
   }));
+  if (record && isPreviewer(request)) {
+    let og = null;
+    try { og = await lookupOg(env, record.episode); } catch (error) { console.error('og lookup failed:', error && error.message); }
+    if (og) return new Response(previewPage({ code, record, og }), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
   return redirect(record ? record.url : HOME);
 }
