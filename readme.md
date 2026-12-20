@@ -32,11 +32,9 @@ from `~/.config/secrets/cloudflare/` at run time and never prints them. Undo a
 live deploy with `wrangler rollback` (same environment variables).
 
 Pushing to GitHub is source control only; it deploys nothing to Cloudflare.
-GitHub Pages (`.github/workflows/nextjs.yml`, `public/CNAME`) is the
-temporary fallback for resolvers that still cache GitHub's addresses; the
-workflow and `public/CNAME` will be removed once that fallback is switched
-off. The workflow builds Next.js, which is no longer in this repo, so a push
-now fails that build and Pages keeps serving its last deployment.
+GitHub Pages was switched off on 2026-12-20: the domain's DNS records are
+Cloudflare placeholders (`AAAA 100::`, proxied) and the Worker answers
+everything.
 
 ## Structure
 
