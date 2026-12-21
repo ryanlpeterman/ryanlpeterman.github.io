@@ -2,14 +2,19 @@
 //   site:data          (the live Worker)
 //   site:data:preview  (the preview Worker, PREVIEW = "1")
 // { "generated": "<iso>", "latest": { "episode", "guest", "credential",
-//   "title", "date", "youtubeId", "codes": { "yt", "sp", "ap" } } }
+//   "title", "date", "youtubeId", "codes": { "yt", "sp", "ap" } },
+//   "next"?: { the same fields, "liveAt": "<iso>" } }
+// `next` is the scheduled episode, published ahead of its release: the card
+// shows it from `liveAt` (the moment its video turns public) and `latest`
+// until then, so the card changes on the second with nobody publishing
+// anything at that moment.
 // Read at most once a minute per isolate. Missing or malformed data means a
 // page without the card, never an error.
 export const MEMORY_MS = 60_000;
 const CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/[a-z0-9_]+\.(jpg|webp)$/;
-let memory = null; // { key, at, latest }
+let memory = null; // { key, at, latest, next, liveAt }
 
 export const isPreview = (env) => String((env && env.PREVIEW) || '') === '1';
 export const siteDataKey = (env) => (isPreview(env) ? 'site:data:preview' : 'site:data');
@@ -46,17 +51,29 @@ export function checkLatest(data) {
   };
 }
 
+// The scheduled episode's card and when it goes live, or null.
+export function checkNext(data) {
+  const next = data && typeof data === 'object' ? data.next : null;
+  if (!next || typeof next !== 'object') return null;
+  const liveAt = typeof next.liveAt === 'string' ? Date.parse(next.liveAt) : NaN;
+  const card = checkLatest({ latest: next });
+  return card && Number.isFinite(liveAt) ? { card, liveAt } : null;
+}
+
 export async function loadLatest(env, now = Date.now()) {
   const key = siteDataKey(env);
-  if (memory && memory.key === key && now - memory.at < MEMORY_MS) return memory.latest;
-  let latest = null;
-  try {
-    latest = checkLatest(await env.LINKS.get(key, { type: 'json', cacheTtl: 60 }));
-  } catch (error) {
-    console.error('site data unreadable:', error && error.message);
+  if (!memory || memory.key !== key || now - memory.at >= MEMORY_MS) {
+    let latest = null, next = null;
+    try {
+      const data = await env.LINKS.get(key, { type: 'json', cacheTtl: 60 });
+      latest = checkLatest(data);
+      next = checkNext(data);
+    } catch (error) {
+      console.error('site data unreadable:', error && error.message);
+    }
+    memory = { key, at: now, latest, next };
   }
-  memory = { key, at: now, latest };
-  return latest;
+  return memory.next && now >= memory.next.liveAt ? memory.next.card : memory.latest;
 }
 
 export function forgetSiteData() {

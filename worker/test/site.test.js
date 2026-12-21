@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker from '../index.js';
-import { checkLatest, forgetSiteData } from '../data.js';
+import { checkLatest, checkNext, forgetSiteData, loadLatest } from '../data.js';
 import { renderPage, renderNotFound } from '../render.js';
 import { OUT } from '../site.js';
 
@@ -325,4 +325,20 @@ test('preview: reads site:data:preview, writes nothing, asks not to be indexed',
     await call(env, 'https://ryanlpeterman-dev-preview.example.workers.dev/go/unknown-yt-li', { headers: { 'user-agent': SAFARI } });
     assert.equal(rows.length, 0);
   }
+});
+
+test('the next episode is published ahead and takes the card at its go-live time, with nothing read again', async () => {
+  const NEXT = { ...LATEST, episode: 'E900', guest: 'Next Guest', title: 'Next title | Next Guest', liveAt: '2026-12-21T14:00:00.000Z' };
+  const live = Date.parse(NEXT.liveAt);
+  forgetSiteData();
+  const { env, reads } = fakeEnv({ kv: { 'site:data': { generated: 'x', latest: LATEST, next: NEXT } } });
+  assert.equal((await loadLatest(env, live - 1000)).guest, LATEST.guest);
+  assert.equal((await loadLatest(env, live - 1)).guest, LATEST.guest);
+  assert.equal((await loadLatest(env, live)).guest, 'Next Guest');
+  assert.equal(reads.filter((k) => k === 'site:data').length, 1);
+  // A next with no usable time, or not a card, is ignored.
+  assert.equal(checkNext({ next: { ...NEXT, liveAt: 'soon' } }), null);
+  assert.equal(checkNext({ next: { ...NEXT, guest: '' } }), null);
+  assert.equal(checkNext({ latest: LATEST }), null);
+  forgetSiteData();
 });
