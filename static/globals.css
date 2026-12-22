@@ -129,11 +129,6 @@ a {
   font-size: clamp(11.5px, 3.2vw, 15px);
 }
 
-.profile-bio .dot {
-  color: var(--text-tertiary);
-  margin: 0 6px;
-}
-
 .social-row {
   display: flex;
   justify-content: center;
@@ -217,18 +212,6 @@ a {
   margin-top: 1px;
   font-size: 13px;
   color: var(--text-tertiary);
-}
-
-.link-arrow {
-  flex-shrink: 0;
-  color: var(--text-tertiary);
-  font-size: 15px;
-  transition: transform 140ms ease, color 140ms ease;
-}
-
-.link-button:hover .link-arrow {
-  color: var(--accent);
-  transform: translate(2px, -2px);
 }
 
 /* Multi-platform row (e.g. the podcast). A dedicated row-level link
