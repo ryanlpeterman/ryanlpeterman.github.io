@@ -20,6 +20,9 @@ const UA = {
   bluesky: 'Mozilla/5.0 (compatible; Bluesky Cardyb/1.1; +mailto:support@bsky.app)',
   google: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
   whatsapp: 'WhatsApp/2.23.20.0 A',
+  embedly: 'Mozilla/5.0 (compatible; Embedly/0.2; +http://support.embed.ly/)',
+  iframely: 'Iframely/1.3.1 (+https://iframely.com/docs/about)',
+  mastodon: 'http.rb/5.1.1 (Mastodon/4.1.2; +https://mastodon.social/)',
   curl: 'curl/8.7.1',
   python: 'python-requests/2.32.3',
   headless: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36'
@@ -32,7 +35,7 @@ test('people, in browsers and in-app browsers, are not bots', () => {
 });
 
 test('crawlers, previewers and scripts are bots', () => {
-  for (const k of ['linkedinBot', 'twitterBot', 'facebookBot', 'slack', 'bluesky', 'google', 'whatsapp', 'curl', 'python', 'headless']) {
+  for (const k of ['linkedinBot', 'twitterBot', 'facebookBot', 'slack', 'bluesky', 'google', 'whatsapp', 'embedly', 'iframely', 'mastodon', 'curl', 'python', 'headless']) {
     assert.equal(botClass({ userAgent: UA[k] }), 1, k);
   }
   assert.equal(botClass({ userAgent: '' }), 1);

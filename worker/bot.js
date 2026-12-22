@@ -4,7 +4,7 @@
 // (Instagram, FBAN/FBAV, LinkedInApp, musical_ly, BytedanceWebview,
 // "Twitter for iPhone"), none of which the pattern below matches; LinkedInBot,
 // Twitterbot and facebookexternalhit are the same companies' crawlers and do.
-const BOT = /bot|crawler|spider|preview|facebookexternalhit|whatsapp|telegram|cardyb|curl|wget|python|go-http|headless|lighthouse|monitor/i;
+const BOT = /bot|crawler|spider|preview|facebookexternalhit|whatsapp|telegram|cardyb|embedly|iframely|mastodon|curl|wget|python|go-http|headless|lighthouse|monitor/i;
 
 export function botClass({ method = 'GET', userAgent = '', linkCheck = '' } = {}) {
   if (linkCheck === '1') return 2;
