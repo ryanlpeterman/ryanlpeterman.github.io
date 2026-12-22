@@ -1,7 +1,7 @@
 // The page's own content: every row, social icon, About-me link and post, in
 // the order the page shows them. Each outbound link has a key; the page links
 // to /out/<key> and OUT below is the one table that turns a key back into its
-// address (worker/out.js). A key names a place on the page, so the same
+// address (worker/page.js). A key names a place on the page, so the same
 // address in two places has two keys and a click says which one was used.
 //
 // Ported from app/page.js (Next.js, removed 2026-12-20). Text and addresses

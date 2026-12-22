@@ -32,9 +32,11 @@ from `~/.config/secrets/cloudflare/` at run time and never prints them. Undo a
 live deploy with `wrangler rollback` (same environment variables).
 
 Pushing to GitHub is source control only; it deploys nothing to Cloudflare.
-GitHub Pages was switched off on 2026-12-20: the domain's DNS records are
-Cloudflare placeholders (`AAAA 100::`, proxied) and the Worker answers
-everything.
+GitHub Pages has served nothing on the domain since 2026-12-20: the DNS
+records are Cloudflare placeholders (`AAAA 100::`, proxied) and the Worker
+answers everything. Its last deployment still exists and only sends
+`ryanlpeterman.github.io` to the domain; it can be unpublished in the
+repository's Settings → Pages.
 
 ## Structure
 
@@ -45,10 +47,12 @@ everything.
   `OUT`, the table of its outbound links by key
 - `worker/icons.js` — the SVG icons
 - `worker/data.js` — the latest-episode card's data from KV `site:data`
-  (published by the Studio), cached a minute
+  (published by the Studio), cached a minute; the scheduled next episode's
+  card takes over at its go-live time
 - `worker/page.js` — `/` (one `view` row per render, with a fresh view id)
   and `/out/<key>` (302, one `click` row joined to the view)
-- `worker/go.js` — `/go/<code>` short links (KV `go:<code>`)
+- `worker/go.js` — `/go/<code>` short links (KV `go:<code>`); link previewers
+  get a card with the episode's title and thumbnail (KV `og:<E###>`)
 - `worker/bot.js`, `worker/platform.js`, `worker/log.js`, `worker/schema.sql`
   — the bot rule, where a visitor came from, the D1 insert, the table
 - `worker/test/` — tests; `fixtures/` holds the last Next.js build of the page

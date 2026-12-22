@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS events (
   ts        INTEGER NOT NULL,           -- ms since epoch, UTC
   kind      TEXT NOT NULL,              -- 'go' (short link), 'view' (page), 'click' (page button)
   path      TEXT,                       -- request path without query
-  code      TEXT,                       -- short link code, if any
+  code      TEXT,                       -- short link code, or site:<key> for one of the page's own links
   episode   TEXT,                       -- E079
   dest      TEXT,                       -- yt | sp | ap | tr | other | missing
   platform  TEXT,                       -- where the visitor came from

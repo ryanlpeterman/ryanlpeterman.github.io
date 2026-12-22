@@ -2,7 +2,7 @@
 //   site:data          (the live Worker)
 //   site:data:preview  (the preview Worker, PREVIEW = "1")
 // { "generated": "<iso>", "latest": { "episode", "guest", "credential",
-//   "title", "date", "youtubeId", "codes": { "yt", "sp", "ap" } },
+//   "title", "date", "youtubeId", "thumbnail"?, "codes": { "yt", "sp", "ap" } },
 //   "next"?: { the same fields, "liveAt": "<iso>" } }
 // `next` is the scheduled episode, published ahead of its release: the card
 // shows it from `liveAt` (the moment its video turns public) and `latest`
