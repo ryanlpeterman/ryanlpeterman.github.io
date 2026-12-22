@@ -343,7 +343,7 @@ test('the next episode is published ahead and takes the card at its go-live time
   forgetSiteData();
 });
 
-test('KV not answering: the card read last stays; data that is gone or malformed still removes it', async (t) => {
+test('KV not answering: the card read last stays; a missing key, bad JSON or a bad card still removes it', async (t) => {
   t.mock.method(console, 'error', () => {});
   forgetSiteData();
   const { env } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
@@ -351,7 +351,29 @@ test('KV not answering: the card read last stays; data that is gone or malformed
   assert.equal((await loadLatest(env, 0)).guest, LATEST.guest);
   env.LINKS.get = async () => { throw new Error('KV unavailable'); };
   assert.equal((await loadLatest(env, 60_000)).guest, LATEST.guest);
-  env.LINKS.get = async (key, options) => (key === 'site:data' ? { latest: null } : read(key, options));
-  assert.equal(await loadLatest(env, 120_000), null);
+  // KV answers, with nothing a card can be drawn from.
+  for (const kv of [{}, { 'site:data': '{not json' }, { 'site:data': { latest: null } }]) {
+    forgetSiteData();
+    env.LINKS.get = read;
+    assert.equal((await loadLatest(env, 0)).guest, LATEST.guest);
+    env.LINKS.get = fakeEnv({ kv }).env.LINKS.get;
+    assert.equal(await loadLatest(env, 60_000), null, JSON.stringify(kv));
+  }
+  forgetSiteData();
+});
+
+test('a slow read that fails does not put older cards back over a newer read', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  forgetSiteData();
+  const { env } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
+  assert.equal((await loadLatest(env, 0)).guest, LATEST.guest);
+  let fail;
+  env.LINKS.get = () => new Promise((_, reject) => { fail = reject; });
+  const slow = loadLatest(env, 60_000);
+  env.LINKS.get = async () => ({ latest: { ...LATEST, guest: 'Newer Guest' } });
+  assert.equal((await loadLatest(env, 60_001)).guest, 'Newer Guest');
+  fail(new Error('KV timeout'));
+  assert.equal((await slow).guest, 'Newer Guest');
+  assert.equal((await loadLatest(env, 60_002)).guest, 'Newer Guest');
   forgetSiteData();
 });

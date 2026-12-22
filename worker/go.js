@@ -34,16 +34,18 @@ export function codeFromPath(pathname) {
 async function lookup(env, code) {
   const hit = memory.get(code);
   if (hit && Date.now() - hit.at < MEMORY_MS) return hit.record;
-  let record;
+  let record = null;
   try { record = await env.LINKS.get(`go:${code}`, { type: 'json', cacheTtl: 60 }); } catch (error) {
-    // KV did not answer: a record read earlier still sends the click where it
-    // should go, which the home page would not.
-    if (!hit) throw error;
-    console.error('link lookup failed, using the last record:', error && error.message);
-    return hit.record;
+    // A SyntaxError is KV answering with a value that is not JSON: no record.
+    // Anything else is KV not answering: a record read earlier still sends the
+    // click where it should go, which the home page would not.
+    const last = error && error.name === 'SyntaxError' ? null : memory.get(code);
+    console.error(`link lookup failed${last ? ', using the last record' : ''}:`, error && error.message);
+    if (last) return last.record;
   }
   const ok = record && typeof record.url === 'string' && /^https:\/\//.test(record.url) ? record : null;
   if (ok) memory.set(code, { at: Date.now(), record: ok });
+  else memory.delete(code);
   return ok;
 }
 

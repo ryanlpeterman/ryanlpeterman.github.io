@@ -136,3 +136,23 @@ test('KV not answering: a code read before still goes to its destination, an unr
   assert.equal((await handleGo(ask('outage-yt-li', person), env, goCtx)).headers.get('location'), 'https://www.youtube.com/watch?v=abc');
   assert.equal((await handleGo(ask('never-read-yt-li', person), env, goCtx)).headers.get('location'), 'https://www.ryanlpeterman.dev/');
 });
+
+test('a code KV says is gone, or holds as bad JSON or a bad record, is forgotten: a later outage does not bring it back', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  t.mock.method(console, 'error', () => {});
+  const person = { 'user-agent': 'Mozilla/5.0 (iPhone) Safari/605' };
+  const down = async () => { throw new Error('KV unavailable'); };
+  const HOME = 'https://www.ryanlpeterman.dev/';
+  for (const [code, value] of [['gone-yt-li', undefined], ['broken-yt-li', '{not json'], ['nourl-yt-li', '{"url":"http://x.example/"}']]) {
+    const values = { [`go:${code}`]: RECORD };
+    const env = goEnv(values);
+    const healthy = env.LINKS.get;
+    const target = async () => (await handleGo(ask(code, person), env, goCtx)).headers.get('location');
+    assert.equal(await target(), 'https://www.youtube.com/watch?v=abc', code);
+    if (value === undefined) delete values[`go:${code}`]; else values[`go:${code}`] = value;
+    t.mock.timers.tick(61_000);
+    assert.equal(await target(), HOME, `${code}, KV healthy`);
+    env.LINKS.get = down;
+    assert.equal(await target(), HOME, `${code}, then an outage`);
+  }
+});
