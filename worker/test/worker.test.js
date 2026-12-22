@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { botClass } from '../bot.js';
 import { platformOf, deviceOf, refHost } from '../platform.js';
-import { codeFromPath } from '../go.js';
+import { codeFromPath, isPreviewer } from '../go.js';
 
 const UA = {
   safari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
@@ -13,6 +13,11 @@ const UA = {
   linkedinApp: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [LinkedInApp]/9.30.3462',
   tiktok: 'Mozilla/5.0 (Linux; Android 14; Pixel 8a Build/AP2A.240805.005; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36 musical_ly_2023700040 JsSdk/1.0 NetType/WIFI Channel/googleplay AppName/musical_ly app_version/37.0.4 ByteLocale/en BytedanceWebview/d8a21c6',
   twitterApp: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Twitter for iPhone/10.70',
+  pinterestApp: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Pinterest/iOS',
+  telegramApp: 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36 Telegram-Android/11.3.3 (Google sdk_gphone64_arm64; Android 14; SDK 34; LOW)',
+  pinterestBot: 'Pinterest/0.2 (+https://www.pinterest.com/bot.html)',
+  pinterestBot1: 'Mozilla/5.0 (compatible; Pinterestbot/1.0; +https://www.pinterest.com/bot.html)',
+  telegramBot: 'TelegramBot (like TwitterBot)',
   linkedinBot: 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)',
   twitterBot: 'Twitterbot/1.0',
   facebookBot: 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
@@ -29,14 +34,18 @@ const UA = {
 };
 
 test('people, in browsers and in-app browsers, are not bots', () => {
-  for (const k of ['safari', 'chrome', 'instagram', 'threads', 'facebook', 'linkedinApp', 'tiktok', 'twitterApp']) {
+  for (const k of ['safari', 'chrome', 'instagram', 'threads', 'facebook', 'linkedinApp', 'tiktok', 'twitterApp', 'pinterestApp', 'telegramApp']) {
     assert.equal(botClass({ userAgent: UA[k] }), 0, k);
+    assert.equal(isPreviewer(new Request('https://ryanlpeterman.dev/go/x', { headers: { 'user-agent': UA[k] } })), false, `${k} gets the redirect`);
   }
 });
 
 test('crawlers, previewers and scripts are bots', () => {
-  for (const k of ['linkedinBot', 'twitterBot', 'facebookBot', 'slack', 'bluesky', 'google', 'whatsapp', 'embedly', 'iframely', 'mastodon', 'curl', 'python', 'headless']) {
+  for (const k of ['linkedinBot', 'twitterBot', 'facebookBot', 'slack', 'bluesky', 'google', 'whatsapp', 'pinterestBot', 'pinterestBot1', 'telegramBot', 'embedly', 'iframely', 'mastodon', 'curl', 'python', 'headless']) {
     assert.equal(botClass({ userAgent: UA[k] }), 1, k);
+  }
+  for (const k of ['linkedinBot', 'twitterBot', 'facebookBot', 'slack', 'bluesky', 'whatsapp', 'pinterestBot', 'pinterestBot1', 'telegramBot', 'embedly', 'iframely', 'mastodon']) {
+    assert.equal(isPreviewer(new Request('https://ryanlpeterman.dev/go/x', { headers: { 'user-agent': UA[k] } })), true, `${k} gets the card`);
   }
   assert.equal(botClass({ userAgent: '' }), 1);
   assert.equal(botClass({ method: 'HEAD', userAgent: UA.safari }), 1);

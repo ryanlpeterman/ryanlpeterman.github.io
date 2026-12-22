@@ -49,7 +49,10 @@ async function lookup(env, code) {
   return ok;
 }
 
-const PREVIEWER = /facebookexternalhit|facebot|linkedinbot|twitterbot|cardyb|slackbot|discordbot|whatsapp|telegrambot|skypeuripreview|pinterest|redditbot|mastodon|embedly|iframely/i;
+// Pinterest's crawler names pinterest.com/bot.html in every form
+// (help.pinterest.com/en/business/article/pinterestbot); its app's browser says
+// "Pinterest/iOS" (help.pinterest.com/en/node/4225) and is a person.
+const PREVIEWER = /facebookexternalhit|facebot|linkedinbot|twitterbot|cardyb|slackbot|discordbot|whatsapp|telegrambot|skypeuripreview|pinterestbot|pinterest\.com\/bot|redditbot|mastodon|embedly|iframely/i;
 const ACTION = { yt: 'Watch the full episode on YouTube', sp: 'Listen to the full episode on Spotify', ap: 'Listen to the full episode on Apple Podcasts', tr: 'Read the full transcript' };
 const ogMemory = new Map();
 
