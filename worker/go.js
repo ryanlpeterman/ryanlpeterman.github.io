@@ -18,8 +18,6 @@ import { logEvent } from './log.js';
 
 export const HOME = 'https://www.ryanlpeterman.dev/';
 const CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const DESTS = ['yt', 'sp', 'ap', 'tr'];
-const SOURCES = ['li', 'th', 'bs', 'x', 'ig', 'tt', 'fb', 'yd', 'ss', 'site'];
 const VIEW_ID = /^[0-9a-f-]{8,40}$/i;
 const MEMORY_MS = 60_000;
 const memory = new Map();
@@ -31,19 +29,6 @@ export function codeFromPath(pathname) {
   let code;
   try { code = decodeURIComponent(m[1]).toLowerCase(); } catch { return null; }
   return code.length <= 80 && CODE.test(code) ? code : null;
-}
-
-// What a code says about itself, read from the right: the slug may hold
-// hyphens (peyton-jones-yt-li). Used when the table has no record to consult.
-export function parseCode(code) {
-  const parts = String(code).split('-');
-  for (const tail of [2, 3]) {
-    const dest = parts[parts.length - tail], platform = parts[parts.length - tail + 1];
-    if (parts.length > tail && DESTS.includes(dest) && SOURCES.includes(platform)) {
-      return { slug: parts.slice(0, parts.length - tail).join('-'), dest, platform, post: tail === 3 ? parts[parts.length - 1] : 'launch' };
-    }
-  }
-  return null;
 }
 
 async function lookup(env, code) {

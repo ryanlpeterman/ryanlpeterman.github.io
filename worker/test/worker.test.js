@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { botClass } from '../bot.js';
 import { platformOf, deviceOf, refHost } from '../platform.js';
-import { codeFromPath, parseCode } from '../go.js';
+import { codeFromPath } from '../go.js';
 
 const UA = {
   safari: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
@@ -89,16 +89,6 @@ test('code from path', () => {
   for (const bad of ['/go', '/go/', '/go/a/b', '/go/a_b', '/go/-a', '/go/a--b', '/go/%zz', '/go/' + 'a'.repeat(81), '/gone/x', '/go/a.b']) {
     assert.equal(codeFromPath(bad), null, bad);
   }
-});
-
-test('code parts, read from the right', () => {
-  assert.deepEqual(parseCode('hashimoto-yt-li'), { slug: 'hashimoto', dest: 'yt', platform: 'li', post: 'launch' });
-  assert.deepEqual(parseCode('peyton-jones-sp-th'), { slug: 'peyton-jones', dest: 'sp', platform: 'th', post: 'launch' });
-  assert.deepEqual(parseCode('evans52-tr-th-q3'), { slug: 'evans52', dest: 'tr', platform: 'th', post: 'q3' });
-  assert.deepEqual(parseCode('ricky-ap-site'), { slug: 'ricky', dest: 'ap', platform: 'site', post: 'launch' });
-  assert.equal(parseCode('hashimoto'), null);
-  assert.equal(parseCode('yt-li'), null);
-  assert.equal(parseCode('hashimoto-zz-li'), null);
 });
 
 // ---- link previewers get a card, everyone else the redirect
