@@ -342,3 +342,16 @@ test('the next episode is published ahead and takes the card at its go-live time
   assert.equal(checkNext({ latest: LATEST }), null);
   forgetSiteData();
 });
+
+test('KV not answering: the card read last stays; data that is gone or malformed still removes it', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  forgetSiteData();
+  const { env } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
+  const read = env.LINKS.get;
+  assert.equal((await loadLatest(env, 0)).guest, LATEST.guest);
+  env.LINKS.get = async () => { throw new Error('KV unavailable'); };
+  assert.equal((await loadLatest(env, 60_000)).guest, LATEST.guest);
+  env.LINKS.get = async (key, options) => (key === 'site:data' ? { latest: null } : read(key, options));
+  assert.equal(await loadLatest(env, 120_000), null);
+  forgetSiteData();
+});

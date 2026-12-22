@@ -131,3 +131,15 @@ test('a previewer gets the episode card; a person, a check and an episode with n
   const none = await handleGo(ask('bare-yt-bs', { 'user-agent': 'LinkedInBot/1.0' }), bare, goCtx);
   assert.equal(none.status, 302);
 });
+
+test('KV not answering: a code read before still goes to its destination, an unread one goes home', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  t.mock.method(console, 'error', () => {});
+  const env = goEnv({ 'go:outage-yt-li': RECORD });
+  const person = { 'user-agent': 'Mozilla/5.0 (iPhone) Safari/605' };
+  assert.equal((await handleGo(ask('outage-yt-li', person), env, goCtx)).headers.get('location'), 'https://www.youtube.com/watch?v=abc');
+  t.mock.timers.tick(61_000);
+  env.LINKS.get = async () => { throw new Error('KV unavailable'); };
+  assert.equal((await handleGo(ask('outage-yt-li', person), env, goCtx)).headers.get('location'), 'https://www.youtube.com/watch?v=abc');
+  assert.equal((await handleGo(ask('never-read-yt-li', person), env, goCtx)).headers.get('location'), 'https://www.ryanlpeterman.dev/');
+});

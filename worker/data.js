@@ -14,7 +14,7 @@ export const MEMORY_MS = 60_000;
 const CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/[a-z0-9_]+\.(jpg|webp)$/;
-let memory = null; // { key, at, latest, next, liveAt }
+let memory = null; // { key, at, latest, next }
 
 export const isPreview = (env) => String((env && env.PREVIEW) || '') === '1';
 export const siteDataKey = (env) => (isPreview(env) ? 'site:data:preview' : 'site:data');
@@ -63,7 +63,8 @@ export function checkNext(data) {
 export async function loadLatest(env, now = Date.now()) {
   const key = siteDataKey(env);
   if (!memory || memory.key !== key || now - memory.at >= MEMORY_MS) {
-    let latest = null, next = null;
+    // When the read fails, the cards read last stay up.
+    let { latest = null, next = null } = memory && memory.key === key ? memory : {};
     try {
       const data = await env.LINKS.get(key, { type: 'json', cacheTtl: 60 });
       latest = checkLatest(data);

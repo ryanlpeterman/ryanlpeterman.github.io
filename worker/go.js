@@ -49,7 +49,14 @@ export function parseCode(code) {
 async function lookup(env, code) {
   const hit = memory.get(code);
   if (hit && Date.now() - hit.at < MEMORY_MS) return hit.record;
-  const record = await env.LINKS.get(`go:${code}`, { type: 'json', cacheTtl: 60 });
+  let record;
+  try { record = await env.LINKS.get(`go:${code}`, { type: 'json', cacheTtl: 60 }); } catch (error) {
+    // KV did not answer: a record read earlier still sends the click where it
+    // should go, which the home page would not.
+    if (!hit) throw error;
+    console.error('link lookup failed, using the last record:', error && error.message);
+    return hit.record;
+  }
   const ok = record && typeof record.url === 'string' && /^https:\/\//.test(record.url) ? record : null;
   if (ok) memory.set(code, { at: Date.now(), record: ok });
   return ok;
