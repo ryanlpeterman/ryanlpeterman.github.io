@@ -2,7 +2,8 @@
 
 Personal link-in-bio site, served by one Cloudflare Worker
 (`ryanlpeterman-dev`) on `www.ryanlpeterman.dev/*` and `ryanlpeterman.dev/*`.
-The Worker renders the page itself (no React, no client-side JavaScript),
+The Worker renders the page itself (no React; the only client-side
+JavaScript is the episode search),
 answers the `/go/<code>` short links, and logs page views and clicks to D1.
 Plan and history: podcast-production `docs/LINK_ATTRIBUTION_PLAN.md` and
 `links/MIGRATION_LOG.md`.
@@ -46,6 +47,12 @@ repository's Settings → Pages.
 - `worker/site.js` — the page's content (rows, socials, About me, posts) and
   `OUT`, the table of its outbound links by key
 - `worker/icons.js` — the SVG icons
+- `worker/finder.js` — the episode search box and the addresses behind its
+  results (`/out/ep-<episode>-<yt|sp|ap>`); `worker/catalog.js` is every
+  published episode with its search words, `client/finder.js` the matching and
+  drawing in the browser, put inside the page by `scripts/build-finder.mjs`
+  (`worker/finder-client.js`, generated). `/?q=cerf` opens with it filled in.
+  The catalog is a fixed list: a new episode has to be added to it.
 - `worker/data.js` — the latest-episode card's data from KV `site:data`
   (published by the Studio), cached a minute; the scheduled next episode's
   card takes over at its go-live time
