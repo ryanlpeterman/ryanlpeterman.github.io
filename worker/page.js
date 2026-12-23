@@ -5,6 +5,10 @@
 //                 or to an episode the search found (ep-<episode>-<yt|sp|ap>,
 //                 worker/finder.js), logged as a 'click' joined to its view;
 //                 unknown key → /
+//   /newsletter   302 to the newsletter (worker/site.js SUBSTACK): the address
+//                 used in profiles, video descriptions and show notes. Logged
+//                 as its own kind, 'link', so the page's clicks and the launch
+//                 posts' short links are counted as before
 // Nothing is stored on the visitor's device: the view id travels only in the
 // page's own links.
 import { botClassOf } from './bot.js';
@@ -14,7 +18,7 @@ import { lookup } from './go.js';
 import { logEvent } from './log.js';
 import { deviceOf, platformOf, refHost } from './platform.js';
 import { renderNotFound, renderPage } from './render.js';
-import { OUT } from './site.js';
+import { OUT, SUBSTACK } from './site.js';
 
 const VIEW_ID = /^[0-9a-f-]{8,40}$/i;
 const OUT_KEY = /^\/out\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/;
@@ -90,6 +94,25 @@ export async function handleOut(request, env, ctx) {
     ...where
   }));
   return new Response(null, { status: 302, headers: { location: target || '/', 'cache-control': 'no-store' } });
+}
+
+export const isNewsletter = (pathname) => /^\/newsletter\/?$/i.test(String(pathname));
+
+// 302 and no-store, like /go: a cached redirect would outlive a move.
+export function handleNewsletter(request, env, ctx) {
+  const url = new URL(request.url);
+  const referer = request.headers.get('referer') || '';
+  const { userAgent, ...where } = common(request);
+  ctx.waitUntil(logEvent(env, {
+    kind: 'link',
+    path: '/newsletter',
+    code: 'newsletter',
+    dest: 'other',
+    platform: platformOf({ path: '/', s: url.searchParams.get('s') || '', referer, userAgent }),
+    ref_host: refHost(referer),
+    ...where
+  }));
+  return new Response(null, { status: 302, headers: { location: SUBSTACK, 'cache-control': 'no-store' } });
 }
 
 export function notFound(request) {

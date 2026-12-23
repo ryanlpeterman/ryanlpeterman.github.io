@@ -59,7 +59,10 @@ repository's Settings → Pages.
   (published by the Studio), cached a minute; the scheduled next episode's
   card takes over at its go-live time
 - `worker/page.js` — `/` (one `view` row per render, with a fresh view id)
-  and `/out/<key>` (302, one `click` row joined to the view)
+  and `/out/<key>` (302, one `click` row joined to the view); `/newsletter`
+  (302 to `SUBSTACK` in `worker/site.js`, one `link` row): the address in
+  profiles, video descriptions and show notes, so a move of the Substack is
+  one line here
 - `worker/go.js` — `/go/<code>` short links (KV `go:<code>`); link previewers
   get a card with the episode's title and thumbnail (KV `og:<E###>`)
 - `worker/bot.js`, `worker/platform.js`, `worker/log.js`, `worker/schema.sql`

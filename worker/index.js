@@ -1,12 +1,13 @@
 // ryanlpeterman.dev, in this order:
 //   /go/<code>          a short link, on either host (worker/go.js)
+//   /newsletter         the newsletter, on either host (worker/page.js)
 //   the bare domain     301 to the same path on www, as GitHub Pages did
 //   /                   the page, rendered here (worker/page.js, render.js)
 //   /out/<key>          one of the page's own links (worker/page.js)
 //   anything else       a static file from ./static, else the 404 page
 import { isPreview } from './data.js';
 import { handleGo } from './go.js';
-import { handleOut, handlePage, notFound } from './page.js';
+import { handleNewsletter, handleOut, handlePage, isNewsletter, notFound } from './page.js';
 
 const WWW = 'www.ryanlpeterman.dev';
 const APEX = 'ryanlpeterman.dev';
@@ -14,6 +15,7 @@ const APEX = 'ryanlpeterman.dev';
 async function route(request, env, ctx) {
   const url = new URL(request.url);
   if (url.pathname === '/go' || url.pathname.startsWith('/go/')) return handleGo(request, env, ctx);
+  if (isNewsletter(url.pathname)) return handleNewsletter(request, env, ctx);
   if (url.hostname === APEX) {
     url.hostname = WWW;
     url.protocol = 'https:';

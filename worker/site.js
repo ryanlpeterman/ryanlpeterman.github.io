@@ -10,7 +10,10 @@ import { ICONS } from './icons.js';
 
 const YOUTUBE_CHANNEL = 'https://www.youtube.com/@RyanLPeterman/';
 const KICKSTARTER = 'https://www.kickstarter.com/projects/ryanlpeterman/compose-simple-ergonomics-beautifully-done';
-const SUBSTACK = 'https://www.developing.dev/';
+// Where the newsletter lives today. /newsletter (worker/page.js) sends there
+// too: when the Substack moves, change it here and every profile, video
+// description and show note that links to /newsletter follows.
+export const SUBSTACK = 'https://www.developing.dev/';
 const ZUCK_IG = 'https://www.instagram.com/p/CkihQRtO5yO/';
 const ZUCK_FB = 'https://www.facebook.com/4/videos/884058129426425/';
 const IG_COMPUTE_POST = 'https://engineering.fb.com/2022/11/04/video-engineering/instagram-video-processing-encoding-reduction/';

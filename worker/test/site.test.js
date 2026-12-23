@@ -251,6 +251,24 @@ test('/out/<key>: 302 to the page link, no-store, logged as a click joined to it
   }
 });
 
+test('/newsletter: 302 to the newsletter on either host, logged as a link, never as a page click', async () => {
+  const { env, rows } = fakeEnv();
+  for (const url of ['https://ryanlpeterman.dev/newsletter', 'https://www.ryanlpeterman.dev/newsletter', 'https://ryanlpeterman.dev/Newsletter/', 'https://ryanlpeterman.dev/newsletter?utm_source=x']) {
+    const res = await call(env, url, { headers: { 'user-agent': SAFARI, referer: 'https://www.youtube.com/redirect?q=x' } });
+    assert.equal(res.status, 302, url);
+    assert.equal(res.headers.get('location'), 'https://www.developing.dev/', url);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  }
+  const row = rowObject(rows[0]);
+  assert.deepEqual(
+    { kind: row.kind, path: row.path, code: row.code, platform: row.platform, view_id: row.view_id, bot: row.bot, ref_host: row.ref_host },
+    { kind: 'link', path: '/newsletter', code: 'newsletter', platform: 'yt', view_id: null, bot: 0, ref_host: 'www.youtube.com' }
+  );
+  for (const path of ['/newsletters', '/newsletter/x']) {
+    assert.equal((await call(env, `https://www.ryanlpeterman.dev${path}`, { headers: { 'user-agent': SAFARI } })).status, 404, path);
+  }
+});
+
 test('/out with an unknown or malformed key goes home', async () => {
   const { env, rows } = fakeEnv();
   for (const path of ['/out/no-such-key', '/out', '/out/', '/out/A_B', '/out/a/b']) {
