@@ -35,10 +35,11 @@ const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>
 const headOf = (html) => html.slice(html.indexOf('<head>') + 6, html.indexOf('</head>'));
 
 // The new page with every /out link turned back into its address and the
-// card removed: what the old page would have been.
+// card and the search removed: what the old page would have been.
 function asOldPage(html) {
   return mainOf(html)
     .replace(/<section class="episode-card[\s\S]*?<\/section>/, '')
+    .replace(/<section id="finder"[\s\S]*?<\/section>/, '')
     .replace(/href="\/out\/([a-z0-9-]+)\?v=[^"&]+&amp;s=[a-z]+"/g, (_, key) => {
       assert.ok(OUT.has(key), `unknown key ${key}`);
       return `href="${OUT.get(key)}"`;
@@ -92,7 +93,7 @@ test('without the card, the page is the Next.js page, element for element', () =
   const html = renderPage({ view: { viewId: '00000000-0000-4000-8000-000000000000', platform: 'direct' }, latest: null });
   assert.equal(asOldPage(html), OLD_MAIN.replace(/<!-- -->/g, ''));
   assert.ok(!html.includes('episode-card'));
-  assert.ok(!/<script/i.test(html), 'no client-side JavaScript');
+  assert.ok(!/<script/i.test(html.replace(/<section id="finder"[\s\S]*?<\/section>/, '')), 'no client-side JavaScript but the search');
 });
 
 test('with the card, everything below it is still the old page', () => {

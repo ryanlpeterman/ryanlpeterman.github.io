@@ -1,10 +1,12 @@
-// The page, as one HTML string: no React, no client-side JavaScript. The
+// The page, as one HTML string: no React; the only client-side JavaScript is
+// the episode search's (worker/finder.js). The
 // markup below the latest-episode card is the Next.js page's (app/page.js,
 // app/layout.js) as it was built, element for element, so the same CSS
 // (static/globals.css) draws the same page. Every outbound link goes through
 // the Worker: /out/<key> for the page's own links (worker/site.js), /go/<code>
 // for the card's buttons, each carrying the view's id and platform so a click
 // joins its view.
+import { finder } from './finder.js';
 import { ICONS } from './icons.js';
 import { ABOUT, META, POSTS, PROFILE, ROWS, SOCIALS } from './site.js';
 
@@ -133,6 +135,7 @@ export function renderPage({ view, latest = null }) {
     + `<h1 class="profile-name rise" style="animation-delay:60ms">${escapeHtml(PROFILE.name)}</h1>`
     + `<p class="profile-bio rise" style="animation-delay:120ms">${PROFILE.bio.map(escapeHtml).join('<br/>')}</p>`
     + socialRow(view)
+    + finder(view)
     + (latest ? card(latest, view) : '')
     + rows(view)
     + about(view)

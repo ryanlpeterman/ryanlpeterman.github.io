@@ -153,6 +153,208 @@ a {
 }
 
 /* ------------------------------------------------------------------ */
+/* Episode search                                                      */
+/* ------------------------------------------------------------------ */
+
+.finder {
+  margin-top: 28px;
+  padding-top: 4px;
+  text-align: left;
+}
+
+.finder-label {
+  display: block;
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 25px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.finder-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 18px;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: 14px;
+  color: var(--accent);
+  cursor: text;
+  box-shadow: 0 0 0 5px rgba(224, 164, 88, 0.08);
+}
+
+.finder-field:focus-within {
+  background: var(--surface-hover);
+  box-shadow: 0 0 0 5px rgba(224, 164, 88, 0.18);
+}
+
+.finder-field svg {
+  flex-shrink: 0;
+}
+
+/* 18px: under 16px an iPhone zooms the page in on focus. */
+.finder-field input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: 500 18px/1.2 var(--font-body);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.finder-field input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  cursor: pointer;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a8a29a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 7 10 10M17 7 7 17'/%3E%3C/svg%3E") center / 24px no-repeat;
+}
+
+.finder-field input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.finder-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.finder-on .finder-results {
+  margin-top: 10px;
+}
+
+/* On a phone the box in use is the top of the page (client/finder.js). */
+.finder-open > :not(.finder) {
+  display: none;
+}
+
+.finder-open > .finder {
+  margin-top: 0;
+}
+
+.finder-open {
+  padding-top: 20px !important;
+  min-height: 100vh;
+}
+
+/* While someone searches, the results are the page. */
+.finder.finder-on ~ * {
+  display: none;
+}
+
+.finder-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 78px;
+  padding: 11px 8px 11px 12px;
+  border-radius: 14px;
+}
+
+.finder-row + .finder-row {
+  border-top: 1px solid rgba(41, 38, 33, 0.6);
+}
+
+.finder-row:hover {
+  background: var(--surface);
+}
+
+.finder-row img {
+  flex-shrink: 0;
+  width: 96px;
+  height: 54px;
+  object-fit: cover;
+  background: var(--surface-hover);
+  border-radius: 7px;
+}
+
+.finder-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.finder-guest {
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.finder-credential {
+  margin-left: 8px;
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.finder-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.finder-row .platform-icons {
+  gap: 0;
+}
+
+.finder-none {
+  padding: 22px 12px;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  text-align: center;
+}
+
+.finder-none a {
+  color: var(--text);
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 480px) {
+  .finder-label {
+    font-size: 22px;
+  }
+
+  .finder-row {
+    gap: 11px;
+    padding: 10px 0;
+  }
+
+  .finder-row img {
+    width: 80px;
+    height: 45px;
+  }
+
+  .finder-credential {
+    display: block;
+    margin-left: 0;
+  }
+
+  .finder-title {
+    font-size: 12.5px;
+  }
+
+  .finder-row .platform-icon {
+    width: 36px;
+    height: 44px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Link rows                                                           */
 /* ------------------------------------------------------------------ */
 

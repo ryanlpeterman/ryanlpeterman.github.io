@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev --local --port 8799",
-    "build": "wrangler deploy --dry-run --outdir .wrangler/dist",
-    "test": "node --test worker/test/",
+    "dev": "node scripts/build-finder.mjs && wrangler dev --local --port 8799",
+    "build": "node scripts/build-finder.mjs && wrangler deploy --dry-run --outdir .wrangler/dist",
+    "test": "node scripts/build-finder.mjs && node --test worker/test/",
     "deploy": "scripts/deploy.sh",
     "deploy:preview": "scripts/deploy.sh preview"
   }

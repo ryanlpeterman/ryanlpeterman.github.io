@@ -2,11 +2,14 @@
 //   /             the page, rendered per request with a fresh view id; one
 //                 'view' row is logged after the response is sent
 //   /out/<key>    302 to the page link named <key> (worker/site.js OUT),
-//                 logged as a 'click' joined to its view; unknown key → /
+//                 or to an episode the search found (ep-<episode>-<yt|sp|ap>,
+//                 worker/finder.js), logged as a 'click' joined to its view;
+//                 unknown key → /
 // Nothing is stored on the visitor's device: the view id travels only in the
 // page's own links.
 import { botClassOf } from './bot.js';
 import { loadLatest } from './data.js';
+import { episodeOut } from './finder.js';
 import { logEvent } from './log.js';
 import { deviceOf, platformOf, refHost } from './platform.js';
 import { renderNotFound, renderPage } from './render.js';
@@ -63,7 +66,7 @@ export function outKeyFromPath(pathname) {
 export async function handleOut(request, env, ctx) {
   const url = new URL(request.url);
   const key = outKeyFromPath(url.pathname);
-  const target = key ? OUT.get(key) : undefined;
+  const target = key ? OUT.get(key) || episodeOut(key) : undefined;
   const v = url.searchParams.get('v') || '';
   const { userAgent, ...where } = common(request);
   ctx.waitUntil(logEvent(env, {
