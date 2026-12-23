@@ -510,6 +510,7 @@ a {
 }
 
 .episode-card {
+  position: relative; /* over the row, so the line between them shows */
   margin-top: -13px;
   background: var(--surface);
   border: 1px solid var(--border);
