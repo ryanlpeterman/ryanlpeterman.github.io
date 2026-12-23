@@ -27,7 +27,7 @@ const DATA = JSON.stringify(EPISODES.map(([ep, guest, credential, title, date, y
 const icon = (dest, color, path) => `<template id="finder-${dest}"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color:${color}">${path}</svg></template>`;
 const BODY = '<form role="search" action="/">'
   + '<label class="finder-label" for="finder-input">Which guest/episode are you looking for?</label>'
-  + '<span class="finder-field"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>'
+  + '<span class="finder-field"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>'
   + '<input id="finder-input" name="q" type="search" maxlength="80" placeholder="Vint Cerf, DNS, C++…" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/></span>'
   + '</form><ul id="finder-results" class="finder-results" aria-live="polite"></ul>'
   + icon('yt', '#ff0000', ICONS.youtube) + icon('sp', '#1db954', ICONS.spotify) + icon('ap', '#a970ff', ICONS.apple)
