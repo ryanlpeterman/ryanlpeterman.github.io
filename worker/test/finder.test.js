@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import '../../client/finder.js';
 import worker from '../index.js';
 import { EPISODES } from '../catalog.js';
+import { forgetSiteData, loadSite } from '../data.js';
 import { episodeOut } from '../finder.js';
 import { renderPage } from '../render.js';
 
@@ -55,11 +56,11 @@ test('a keystroke is answered in well under a frame', () => {
 });
 
 test('each result opens the episode on YouTube, Spotify or Apple Podcasts through /out', async () => {
-  assert.equal(episodeOut('ep-e080-yt'), 'https://www.youtube.com/watch?v=F3NZJxrE3Fo');
-  assert.equal(episodeOut('ep-e080-sp'), 'https://open.spotify.com/episode/2ZiLHdAa7dlfDqrBB9u6Ml');
-  assert.equal(episodeOut('ep-e080-ap'), 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835?i=1000808662335');
-  assert.equal(episodeOut('ep-e006-ap'), 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835', 'the show, where the episode has no page');
-  for (const key of ['ep-e999-yt', 'ep-e080-xx', 'ep-e080', 'pod-row']) assert.equal(episodeOut(key), undefined);
+  assert.equal(await episodeOut('ep-e080-yt'), 'https://www.youtube.com/watch?v=F3NZJxrE3Fo');
+  assert.equal(await episodeOut('ep-e080-sp'), 'https://open.spotify.com/episode/2ZiLHdAa7dlfDqrBB9u6Ml');
+  assert.equal(await episodeOut('ep-e080-ap'), 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835?i=1000808662335');
+  assert.equal(await episodeOut('ep-e006-ap'), 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835', 'the show, where the episode has no page');
+  for (const key of ['ep-e999-yt', 'ep-e080-xx', 'ep-e080', 'pod-row']) assert.equal(await episodeOut(key), undefined);
   const get = (path) => worker.fetch(new Request(`https://www.ryanlpeterman.dev${path}`), { LINKS: { get: async () => null }, ASSETS: {} }, { waitUntil() {} });
   assert.equal((await get('/out/ep-e080-yt?v=abc12345&s=ig')).headers.get('location'), 'https://www.youtube.com/watch?v=F3NZJxrE3Fo');
   assert.equal((await get('/out/ep-e999-yt')).headers.get('location'), '/');
@@ -74,4 +75,62 @@ test('the box is above everything but the profile, and the catalog cannot break 
   assert.ok(!data.includes('<'));
   assert.equal(JSON.parse(data).length, EPISODES.length);
   assert.ok(!html.replace(/<script>[\s\S]*?<\/script>/, '').includes('undefined'));
+});
+
+// ---- episodes released after the built-in list
+
+const WOLFRAM = { episode: 'E081', guest: 'Stephen Wolfram', credential: 'Creator of Mathematica', title: 'Computation And The Universe | Stephen Wolfram', date: '2026-12-28', youtubeId: 'wwwwwwwwwww', codes: { yt: 'wolfram-yt-site', sp: 'wolfram-sp-site', ap: 'wolfram-ap-site' }, topics: 'Cellular automata\nWhat Feynman was like </script>' };
+const HELD = { episode: 'E082', guest: 'Grace Example', title: 'Compilers', date: '2027-01-04', youtubeId: 'ggggggggggg', codes: { yt: 'grace-yt-site' } };
+const CERF = { episode: 'E080', guest: 'Vint Cerf', credential: 'Co-Creator of the Internet', title: 'T', date: '2026-12-21', youtubeId: 'F3NZJxrE3Fo', codes: { yt: 'cerf-yt-site' } };
+const envWith = (kv) => ({ LINKS: { get: async (key) => (key in kv ? kv[key] : null) } });
+const pageSearch = (episodes) => {
+  const html = renderPage({ view: { viewId: 'v', platform: 'ig' }, latest: null, episodes });
+  return globalThis.createSearch(JSON.parse(html.match(/id="finder-data">(.*?)<\/script>/s)[1]));
+};
+
+test('the scheduled episode is in the search from the moment it is out, and no earlier', async () => {
+  forgetSiteData();
+  const env = envWith({ 'site:data': { latest: CERF, next: { ...WOLFRAM, liveAt: '2026-12-28T14:00:00.000Z' } } });
+  const live = Date.parse('2026-12-28T14:00:00.000Z');
+  const before = await loadSite(env, live - 1);
+  assert.deepEqual(before.episodes.map((e) => e.episode), ['E080']);
+  assert.ok(!renderPage({ view: { viewId: 'v', platform: 'ig' }, ...before }).includes('Wolfram'));
+  assert.equal(await episodeOut('ep-e081-yt', before.episodes), undefined);
+  const after = await loadSite(env, live);
+  assert.deepEqual(after.episodes.map((e) => e.episode), ['E081', 'E080']);
+  assert.equal(after.episodes, (await loadSite(env, live + 1)).episodes, 'one array until something changes');
+  const now = pageSearch(after.episodes);
+  assert.equal(now('wolfram')[0][1], 'Stephen Wolfram');
+  assert.equal(now('vint cerf').length, 1, 'an episode in both lists is shown once');
+  forgetSiteData();
+});
+
+test('an episode stays in the search after the next one takes the card; its topics find it as typed', async () => {
+  forgetSiteData();
+  const { latest, episodes } = await loadSite(envWith({ 'site:data': { latest: HELD, episodes: [WOLFRAM, { episode: 'E083', guest: 'No Video', title: 'x' }, null, { ...WOLFRAM, episode: 'bonus' }] } }), 1);
+  assert.equal(latest.episode, 'E082');
+  assert.deepEqual(episodes.map((e) => e.episode), ['E082', 'E081']);
+  const s = pageSearch(episodes);
+  for (const query of ['wolfram', 'wolfrm', 'mathematica', 'feynman', 'cellular automata', 'e081']) assert.equal((s(query)[0] || [])[1], 'Stephen Wolfram', query);
+  assert.deepEqual(s('feynmam'), [], 'no guessing on topics');
+  assert.equal(s('grace')[0][3], 'Compilers');
+  forgetSiteData();
+});
+
+test('a new episode\'s links: YouTube by its video, Spotify and Apple where its short links go, else the show', async () => {
+  const urls = { 'wolfram-sp-site': 'https://open.spotify.com/episode/x', 'wolfram-ap-site': 'https://podcasts.apple.com/us/podcast/x/id1?i=2' };
+  const url = async (code) => urls[code] || null;
+  const list = [WOLFRAM, HELD];
+  assert.equal(await episodeOut('ep-e081-yt', list, url), 'https://www.youtube.com/watch?v=wwwwwwwwwww');
+  assert.equal(await episodeOut('ep-e081-sp', list, url), urls['wolfram-sp-site']);
+  assert.equal(await episodeOut('ep-e081-ap', list, url), urls['wolfram-ap-site']);
+  assert.match(await episodeOut('ep-e082-sp', list, url), /^https:\/\/open\.spotify\.com\/show\//);
+  assert.match(await episodeOut('ep-e082-ap', list, url), /id1777363835$/);
+  // Through the Worker.
+  forgetSiteData();
+  const env = envWith({ 'site:data': { latest: WOLFRAM }, 'go:wolfram-sp-site': { url: urls['wolfram-sp-site'] } });
+  const res = await worker.fetch(new Request('https://www.ryanlpeterman.dev/out/ep-e081-sp?v=11111111-2222-4333-8444-555555555555&s=ig'), env, { waitUntil() {} });
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get('location'), urls['wolfram-sp-site']);
+  forgetSiteData();
 });

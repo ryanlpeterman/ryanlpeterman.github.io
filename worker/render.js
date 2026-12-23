@@ -119,13 +119,13 @@ function card(latest, view) {
 }
 
 // view: { viewId, platform }; latest: checked site data's latest, or null.
-export function renderPage({ view, latest = null }) {
+export function renderPage({ view, latest, episodes }) {
   const main = '<main class="page">'
     + '<div class="rise" style="animation-delay:0ms"><img class="avatar" src="/avatar.png" alt="Ryan Peterman" width="92" height="92"/></div>'
     + `<h1 class="profile-name rise" style="animation-delay:60ms">${escapeHtml(PROFILE.name)}</h1>`
     + `<p class="profile-bio rise" style="animation-delay:120ms">${PROFILE.bio.map(escapeHtml).join('<br/>')}</p>`
     + socialRow(view)
-    + finder(view)
+    + finder(view, episodes)
     + rows(view, latest)
     + about(view)
     + posts(view)

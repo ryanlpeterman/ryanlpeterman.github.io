@@ -52,8 +52,10 @@ repository's Settings → Pages.
   published episode with its search words, `client/finder.js` the matching and
   drawing in the browser, put inside the page by `scripts/build-finder.mjs`
   (`worker/finder-client.js`, generated). `/?q=cerf` opens with it filled in.
-  The catalog is a fixed list: a new episode has to be added to it.
-- `worker/data.js` — the latest-episode card's data from KV `site:data`
+  The catalog is a fixed list through E080; every later episode joins the
+  search by itself from `site:data` (`latest`, `next` once it is out, and
+  `episodes`, the ones before them).
+- `worker/data.js` — the latest episode and the search's new episodes from KV `site:data`
   (published by the Studio), cached a minute; the scheduled next episode's
   card takes over at its go-live time
 - `worker/page.js` — `/` (one `view` row per render, with a fresh view id)

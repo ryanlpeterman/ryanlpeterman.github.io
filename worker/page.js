@@ -8,8 +8,9 @@
 // Nothing is stored on the visitor's device: the view id travels only in the
 // page's own links.
 import { botClassOf } from './bot.js';
-import { loadLatest } from './data.js';
+import { loadSite } from './data.js';
 import { episodeOut } from './finder.js';
+import { lookup } from './go.js';
 import { logEvent } from './log.js';
 import { deviceOf, platformOf, refHost } from './platform.js';
 import { renderNotFound, renderPage } from './render.js';
@@ -38,14 +39,14 @@ const common = (request) => {
 
 export async function handlePage(request, env, ctx) {
   const url = new URL(request.url);
-  const latest = await loadLatest(env);
+  const { latest, episodes } = await loadSite(env);
   const referer = request.headers.get('referer') || '';
   const { userAgent, ...where } = common(request);
   const view = {
     viewId: crypto.randomUUID(),
     platform: platformOf({ path: url.pathname, s: url.searchParams.get('s') || '', referer, userAgent })
   };
-  const response = htmlResponse(request, renderPage({ view, latest }));
+  const response = htmlResponse(request, renderPage({ view, latest, episodes }));
   ctx.waitUntil(logEvent(env, {
     kind: 'view',
     path: url.pathname,
@@ -63,10 +64,18 @@ export function outKeyFromPath(pathname) {
   return m && m[1].length <= 60 ? m[1] : null;
 }
 
+async function episodeTarget(env, key) {
+  if (!key.startsWith('ep-')) return undefined;
+  const { episodes } = await loadSite(env);
+  return episodeOut(key, episodes, async (code) => {
+    try { return ((await lookup(env, code)) || {}).url || null; } catch { return null; }
+  });
+}
+
 export async function handleOut(request, env, ctx) {
   const url = new URL(request.url);
   const key = outKeyFromPath(url.pathname);
-  const target = key ? OUT.get(key) || episodeOut(key) : undefined;
+  const target = key ? OUT.get(key) || await episodeTarget(env, key) : undefined;
   const v = url.searchParams.get('v') || '';
   const { userAgent, ...where } = common(request);
   ctx.waitUntil(logEvent(env, {

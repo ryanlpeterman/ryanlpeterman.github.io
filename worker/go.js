@@ -31,7 +31,8 @@ export function codeFromPath(pathname) {
   return code.length <= 80 && CODE.test(code) ? code : null;
 }
 
-async function lookup(env, code) {
+// A code's record, or null (worker/page.js uses it for the search's links).
+export async function lookup(env, code) {
   const hit = memory.get(code);
   if (hit && Date.now() - hit.at < MEMORY_MS) return hit.record;
   let record = null;

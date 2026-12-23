@@ -1,5 +1,6 @@
-// Every published full episode, newest first, for the episode search
-// (worker/finder.js): [episode, guest, credential, title, release date,
+// Every full episode published through E080, newest first, for the episode
+// search (worker/finder.js). Later ones arrive by themselves with the page's data
+// (worker/data.js `episodes`), so nothing is added here: [episode, guest, credential, title, release date,
 // YouTube id, Spotify episode id, Apple episode id or '', search words].
 // The search words are what people type when they do not know the guest's name.
 export const EPISODES = [

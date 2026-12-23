@@ -7,7 +7,8 @@
 // Every word typed must match a word of the episode: exactly, as its start, by
 // sound ("surf" finds Cerf), or with a typo or two. A guest's name counts for
 // more than a title, a title for more than the search words, and a close match
-// is shown only when nothing matches better.
+// is shown only when nothing matches better. A new episode's topics (its public
+// "In this episode" list) match as typed only.
 (function (root) {
   'use strict';
   var STOP = { a: 1, about: 1, an: 1, and: 1, by: 1, created: 1, episode: 1, episodes: 1, for: 1, from: 1, full: 1, guy: 1, in: 1, interview: 1, invented: 1, is: 1, made: 1, of: 1, on: 1, podcast: 1, that: 1, the: 1, video: 1, who: 1, with: 1, wrote: 1 };
@@ -50,7 +51,7 @@
     var word = entry.w;
     if (word === typed) return 0;
     if (word.indexOf(typed) === 0) return 2;
-    if (typed.length < 4 || typed[0] === '.' || /[0-9+#]/.test(typed)) return NONE;
+    if (entry.f > 4 || typed.length < 4 || typed[0] === '.' || /[0-9+#]/.test(typed)) return NONE;
     var max = typed.length < 5 ? 1 : 2, d = typed[0] === word[0] || typed.length > 6 ? typos(typed, word, max) : NONE;
     if (d < NONE) return 20 + d * 4;
     return !entry.f && typedSound.length > 1 && entry.s === typedSound && Math.abs(word.length - typed.length) < 4 ? 25 : NONE;
@@ -59,7 +60,7 @@
   function createSearch(episodes) {
     var index = episodes.map(function (e) {
       var seen = {}, list = [];
-      [[e[1], 0], [e[2], 3], [e[3], 3], [e[8], 4], [e[0], 4]].forEach(function (field) {
+      [[e[1], 0], [e[2], 3], [e[3], 3], [e[8], 4], [e[0], 4], [e[9] || '', 5]].forEach(function (field) {
         words(field[0]).forEach(function (w) { if (!seen[w]) { seen[w] = 1; list.push({ w: w, s: sound(w), f: field[1] }); } });
       });
       return list;
