@@ -55,5 +55,5 @@ const NO_EPISODES = [];
 
 export function finder(view, episodes = NO_EPISODES) {
   const tail = `?v=${encodeURIComponent(view.viewId)}&amp;s=${encodeURIComponent(view.platform)}`;
-  return `<section id="finder" class="finder" aria-label="Find an episode" data-tail="${tail}">${BODY}${dataFor(episodes)}${TAIL}</section>`;
+  return `<section id="finder" class="finder rise" style="animation-delay:210ms" aria-label="Find an episode" data-tail="${tail}">${BODY}${dataFor(episodes)}${TAIL}</section>`;
 }
