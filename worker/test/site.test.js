@@ -132,7 +132,8 @@ test('the head is the old head, with globals.css in place of the Next.js files',
   const head = headOf(html);
   const shareTags = head.slice(head.indexOf('<meta property="og:type"'), head.indexOf('<link href="https://fonts.googleapis.com/css2'));
   assert.match(shareTags, /og:title" content="Ryan Peterman"/);
-  assert.match(shareTags, /og:image" content="https:\/\/www\.ryanlpeterman\.dev\/avatar\.png"/);
+  assert.match(shareTags, /og:image" content="https:\/\/www\.ryanlpeterman\.dev\/share\.png"/);
+  assert.match(shareTags, /twitter:card" content="summary_large_image"/);
   assert.equal(head.replace(shareTags, ''), old);
 });
 

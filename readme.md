@@ -70,5 +70,5 @@ repository's Settings → Pages.
 - `worker/test/` — tests; `fixtures/` holds the last Next.js build of the page
   that the rendered page is checked against
 - `static/` — `globals.css` (all styling, design tokens in `:root`), avatar,
-  favicons, robots.txt, sitemap.xml
+  `share.png` (1200×628, the picture a shared link to the page shows), favicons, robots.txt, sitemap.xml
 - No cookies, no IP addresses, no user-agent strings are stored.
