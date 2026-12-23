@@ -2,7 +2,7 @@
 // this file and the catalog inside the page, so typing never waits for the
 // network). Plain ES2017, no dependencies.
 //
-//   createSearch(episodes)(query) → up to 6 episodes, best first
+//   createSearch(episodes)(query) → up to 12 episodes, best first
 //
 // Every word typed must match a word of the episode: exactly, as its start, by
 // sound ("surf" finds Cerf), or with a typo or two. A guest's name counts for
@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
   var STOP = { a: 1, about: 1, an: 1, and: 1, by: 1, created: 1, episode: 1, episodes: 1, for: 1, from: 1, full: 1, guy: 1, in: 1, interview: 1, invented: 1, is: 1, made: 1, of: 1, on: 1, podcast: 1, that: 1, the: 1, video: 1, who: 1, with: 1, wrote: 1 };
-  var NONE = 99, MAX = 6;
+  var NONE = 99, MAX = 12;
 
   function words(text) {
     return String(text).normalize('NFD').replace(/[\u0300-\u036f'’.]/g, '').toLowerCase().split(/[^a-z0-9+#]+/).filter(Boolean);
@@ -113,7 +113,7 @@
   };
   var row = function (e) {
     return '<li class="finder-row"><a class="row-link" target="_blank" rel="noopener" href="' + link(e, 'yt') + '" aria-label="' + esc(e[1] + ': ' + e[3]) + '"></a>'
-      + '<img src="https://i.ytimg.com/vi/' + e[5] + '/mqdefault.jpg" alt="" width="96" height="54" decoding="async"/>'
+      + '<img src="https://i.ytimg.com/vi/' + e[5] + '/mqdefault.jpg" alt="" width="96" height="54" loading="lazy" decoding="async"/>'
       + '<span class="finder-text"><span class="finder-guest">' + esc(e[1]) + '</span>' + (e[2] ? '<span class="finder-credential">' + esc(e[2]) + '</span>' : '') + '<span class="finder-title">' + esc(titleOf(e)) + '</span></span>'
       + '<span class="platform-icons">' + icon(e, 'yt', 'YouTube') + icon(e, 'sp', 'Spotify') + icon(e, 'ap', 'Apple Podcasts') + '</span></li>';
   };

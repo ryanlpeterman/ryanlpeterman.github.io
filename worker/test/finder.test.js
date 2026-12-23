@@ -28,7 +28,7 @@ test('every guest is first for their own full name, and in the results for every
     assert.equal(found(e[1])[0], e[1], e[1]);
     for (let n = 3; n <= e[1].length; n++) {
       const part = e[1].slice(0, n), results = search(part);
-      assert.ok(results.some((r) => r[1] === e[1]) || results.length === 6, `${part} → ${results.map((r) => r[1]).join(', ')}`);
+      assert.ok(results.some((r) => r[1] === e[1]) || results.length === 12, `${part} → ${results.map((r) => r[1]).join(', ')}`);
     }
   }
 });
@@ -37,6 +37,12 @@ test('all of a guest\'s episodes come, newest first; nothing is made up for nons
   assert.deepEqual(search('ethan evans').map((e) => e[0]), ['e068', 'e042', 'e014']);
   assert.deepEqual(found('vint'), ['Vint Cerf'], 'an exact match hides the guesses');
   for (const query of ['', '   ', 'the', 'qwxzv', 'taylor swift', 'knuth', 'joe rogan', '🤔']) assert.ok(search(query).length === 0 || query === 'the', query);
+});
+
+test('the hints in the box find something', () => {
+  assert.deepEqual(found('Vint Cerf'), ['Vint Cerf']);
+  assert.ok(search('Turing Award').length === 8 && search('Turing Award').every((e) => e[2] === 'Turing Award Winner'));
+  assert.ok(found('OpenAI').includes('Michael Bolin') && found('open ai').includes('Michael Bolin'));
 });
 
 test('a keystroke is answered in well under a frame', () => {
