@@ -59,7 +59,9 @@ test('each result opens the episode on YouTube, Spotify or Apple Podcasts throug
   assert.equal(await episodeOut('ep-e080-yt'), 'https://www.youtube.com/watch?v=F3NZJxrE3Fo');
   assert.equal(await episodeOut('ep-e080-sp'), 'https://open.spotify.com/episode/2ZiLHdAa7dlfDqrBB9u6Ml');
   assert.equal(await episodeOut('ep-e080-ap'), 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835?i=1000808662335');
-  assert.equal(await episodeOut('ep-e006-ap'), 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835', 'the show, where the episode has no page');
+  // Apple lists E006 under its audio title, which hid its page until 2026-12-23. Every episode has one.
+  assert.equal(await episodeOut('ep-e006-ap'), 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835?i=1000681829772');
+  assert.deepEqual(EPISODES.filter((e) => !/^\d{13}$/.test(e[7])), []);
   for (const key of ['ep-e999-yt', 'ep-e080-xx', 'ep-e080', 'pod-row']) assert.equal(await episodeOut(key), undefined);
   const get = (path) => worker.fetch(new Request(`https://www.ryanlpeterman.dev${path}`), { LINKS: { get: async () => null }, ASSETS: {} }, { waitUntil() {} });
   assert.equal((await get('/out/ep-e080-yt?v=abc12345&s=ig')).headers.get('location'), 'https://www.youtube.com/watch?v=F3NZJxrE3Fo');
