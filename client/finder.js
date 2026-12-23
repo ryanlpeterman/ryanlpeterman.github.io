@@ -135,13 +135,14 @@
     if (first && !phone) first.click(); else input.blur();
   });
   // A phone's keyboard covers half the screen: while the box is in use there,
-  // it is the top of the page (globals.css .finder-open), so results show above the keyboard.
+  // it is the top of the page (globals.css .finder-open), so results show above
+  // the keyboard. The rows below stay under it until something is typed.
   var phone = matchMedia('(pointer: coarse)').matches;
   var place = function () {
     var open = phone && (document.activeElement === input || Boolean(input.value.trim()));
     if (box.parentNode.classList.contains('finder-open') === open) return;
     box.parentNode.classList.toggle('finder-open', open);
-    if (open) scrollTo(0, 0);
+    if (open) { box.parentNode.classList.add('finder-used'); scrollTo(0, 0); }
   };
   input.addEventListener('focus', place);
   // Later, so a tap on the clear button or a result lands before the page moves.
