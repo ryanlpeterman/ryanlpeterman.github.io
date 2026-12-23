@@ -161,20 +161,15 @@ test('the card: shown only with valid data', () => {
   assert.equal(full.thumbnail, null);
 });
 
-test('the card: guest, credential, title, thumbnail and three buttons through /go', () => {
+test('the card: guest, credential, title and thumbnail as one link through /go, under the podcast\'s row', () => {
   const html = renderPage({ view: { viewId: '11111111-2222-4333-8444-555555555555', platform: 'ig' }, latest: checkLatest(SITE_DATA) });
   const card = /<section class="episode-card[\s\S]*?<\/section>/.exec(html)[0];
   assert.ok(card.includes('>Mitchell Hashimoto<'));
   assert.ok(card.includes('>Co-Creator of HashiCorp<'));
   assert.ok(card.includes('>How To Be A Great Engineer In The AI Era<'));
   assert.ok(card.includes('src="https://i.ytimg.com/vi/qHrXR1KYVjg/hqdefault.jpg"'));
-  for (const [dest, label] of [['yt', 'YouTube'], ['sp', 'Spotify'], ['ap', 'Apple Podcasts']]) {
-    assert.ok(card.includes(`href="/go/hashimoto-${dest}-site?v=11111111-2222-4333-8444-555555555555&amp;s=ig" target="_blank" rel="noopener" class="episode-button"`), dest);
-    assert.ok(card.includes(`<span>${label}</span>`), label);
-  }
-  // Card sits between the profile header and the link rows.
-  assert.ok(html.indexOf('social-row') < html.indexOf('episode-card'));
-  assert.ok(html.indexOf('episode-card') < html.indexOf('class="links"'));
+  assert.deepEqual([...card.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/go/hashimoto-yt-site?v=11111111-2222-4333-8444-555555555555&amp;s=ig']);
+  assert.ok(html.indexOf('The Peterman Pod') < html.indexOf('episode-card') && html.indexOf('episode-card') < html.indexOf('>Compose<'));
   // Text is escaped.
   const hostile = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: checkLatest({ latest: { ...LATEST, guest: '<b>x</b>', title: 'a "b" & c' } }) });
   assert.ok(hostile.includes('&lt;b&gt;x&lt;/b&gt;') && hostile.includes('a &quot;b&quot; &amp; c'));
