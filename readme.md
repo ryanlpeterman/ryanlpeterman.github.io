@@ -66,7 +66,10 @@ repository's Settings → Pages.
   Ryan's LinkedIn Featured section, which takes no link to LinkedIn's own posts.
   People get a 302, link previewers a card with the title and `static/zuck.png`
 - `worker/go.js` — `/go/<code>` short links (KV `go:<code>`); link previewers
-  get a card with the episode's title and thumbnail (KV `og:<E###>`)
+  get a card with the episode's title and thumbnail (KV `og:<E###>`).
+  `/go/spotify-yt`, `/go/apple-yt`, `/go/keyboard-yt` are the YouTube channel's
+  links (`PROFILE_LINKS` in `worker/site.js`, not in KV; one `link` row each).
+  Another profile uses the same names with its own ending (`-ig`, `-li`, …)
 - `worker/bot.js`, `worker/platform.js`, `worker/log.js`, `worker/schema.sql`
   — the bot rule, where a visitor came from, the D1 insert, the table
 - `worker/test/` — tests; `fixtures/` holds the last Next.js build of the page

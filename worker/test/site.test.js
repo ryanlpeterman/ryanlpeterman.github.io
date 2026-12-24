@@ -270,6 +270,28 @@ test('/newsletter: 302 to the newsletter on either host, logged as a link, never
   }
 });
 
+test('/go/<name>-<platform>: a profile link goes to the show or the keyboard, logged as a link under its platform', async () => {
+  const { env, rows } = fakeEnv();
+  const want = [
+    ['spotify-yt', 'https://open.spotify.com/show/0MX9PyeCzDhdlyRv6slwIX', 'spotify', 'sp', 'yt'],
+    ['apple-yt', 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835', 'apple', 'ap', 'yt'],
+    ['Keyboard-YT/', 'https://read.compose.llc/p/our-keyboard-design-reveal', 'keyboard', 'other', 'yt'],
+    ['spotify-li', 'https://open.spotify.com/show/0MX9PyeCzDhdlyRv6slwIX', 'spotify', 'sp', 'li'],
+    ['spotify', 'https://open.spotify.com/show/0MX9PyeCzDhdlyRv6slwIX', 'spotify', 'sp', 'direct']
+  ];
+  for (const [i, [code, location, name, dest, platform]] of want.entries()) {
+    const res = await call(env, `https://ryanlpeterman.dev/go/${code}`, { headers: { 'user-agent': SAFARI } });
+    assert.deepEqual([res.status, res.headers.get('location'), res.headers.get('cache-control')], [302, location, 'no-store'], code);
+    const row = rowObject(rows[i]);
+    assert.deepEqual([row.kind, row.code, row.dest, row.platform, row.episode, row.bot], ['link', name, dest, platform, null, 0], code);
+  }
+  // Not a profile, or more than a profile: an unknown short link, as ever.
+  for (const code of ['spotify-zz', 'spotify-yt-q1']) {
+    assert.equal((await call(env, `https://ryanlpeterman.dev/go/${code}`, { headers: { 'user-agent': SAFARI } })).headers.get('location'), 'https://www.ryanlpeterman.dev/', code);
+    assert.deepEqual([rowObject(rows.at(-1)).kind, rowObject(rows.at(-1)).dest], ['go', 'missing']);
+  }
+});
+
 test('/zuck: a person is sent to the LinkedIn post, a platform building a card gets the title and picture', async () => {
   const { env, rows } = fakeEnv();
   const post = 'https://www.linkedin.com/posts/ryanlpeterman_mark-zuckerberg-on-instagram-our-instagram-activity-6994387208375873536-16ln';

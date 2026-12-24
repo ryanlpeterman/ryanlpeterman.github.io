@@ -12,9 +12,14 @@
 // platform builds whatever card it can from the destination, and some build
 // none (Bluesky shows a bare "YouTube" for a redirect to a video). No og
 // record, or our own check: the 302 as ever.
+//
+// /go/<name>-<platform> (worker/site.js PROFILE_LINKS) is a profile's link to
+// the show or the keyboard, of no episode: fixed here, not in KV, and logged as
+// kind 'link' like /newsletter, apart from the launch posts' clicks.
 import { botClassOf } from './bot.js';
-import { deviceOf, platformOf, refHost } from './platform.js';
+import { deviceOf, platformOf, PLATFORMS, refHost } from './platform.js';
 import { logEvent } from './log.js';
+import { PROFILE_LINKS } from './site.js';
 
 export const HOME = 'https://www.ryanlpeterman.dev/';
 const CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -29,6 +34,14 @@ export function codeFromPath(pathname) {
   let code;
   try { code = decodeURIComponent(m[1]).toLowerCase(); } catch { return null; }
   return code.length <= 80 && CODE.test(code) ? code : null;
+}
+
+// 'spotify-yt' → { name: 'spotify', platform: 'yt', url, dest }; 'spotify' alone
+// has no platform; anything else → null.
+export function profileLink(code) {
+  const [name, platform = null, ...rest] = String(code || '').split('-');
+  const target = PROFILE_LINKS.get(name);
+  return target && !rest.length && (platform === null || PLATFORMS.includes(platform)) ? { name, platform, ...target } : null;
 }
 
 // A code's record, or null (worker/page.js uses it for the search's links).
@@ -103,6 +116,16 @@ const redirect = (location) => new Response(null, { status: 302, headers: { loca
 export async function handleGo(request, env, ctx) {
   const url = new URL(request.url);
   const code = codeFromPath(url.pathname);
+  const profile = profileLink(code);
+  if (profile) {
+    const userAgent = request.headers.get('user-agent') || '', referer = request.headers.get('referer') || '';
+    ctx.waitUntil(logEvent(env, {
+      kind: 'link', path: url.pathname, code: profile.name, dest: profile.dest,
+      platform: profile.platform || platformOf({ path: '/', referer, userAgent }),
+      country: (request.cf && request.cf.country) || null, device: deviceOf(userAgent), ref_host: refHost(referer), bot: botClassOf(request)
+    }));
+    return redirect(profile.url);
+  }
   let record = null;
   try { if (code) record = await lookup(env, code); } catch (error) { console.error('link lookup failed:', error && error.message); }
   const userAgent = request.headers.get('user-agent') || '';

@@ -8,12 +8,23 @@
 // are unchanged.
 import { ICONS } from './icons.js';
 
+const SPOTIFY_SHOW = 'https://open.spotify.com/show/0MX9PyeCzDhdlyRv6slwIX';
+const APPLE_SHOW = 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835';
 const YOUTUBE_CHANNEL = 'https://www.youtube.com/@RyanLPeterman/';
 const KICKSTARTER = 'https://www.kickstarter.com/projects/ryanlpeterman/compose-simple-ergonomics-beautifully-done';
 // Where the newsletter lives today. /newsletter (worker/page.js) sends there
 // too: when the Substack moves, change it here and every profile, video
 // description and show note that links to /newsletter follows.
 export const SUBSTACK = 'https://www.developing.dev/';
+// /go/<name>-<platform> (worker/go.js): the links in Ryan's profiles that belong
+// to no episode, e.g. /go/spotify-yt on the YouTube channel. The ending names
+// the profile the link is printed on, since an app that opens a link rarely says
+// where it came from. In use: YouTube's channel links (Ryan, 2026-12-24).
+export const PROFILE_LINKS = new Map([
+  ['spotify', { url: SPOTIFY_SHOW, dest: 'sp' }],
+  ['apple', { url: APPLE_SHOW, dest: 'ap' }],
+  ['keyboard', { url: 'https://read.compose.llc/p/our-keyboard-design-reveal', dest: 'other' }]
+]);
 // /zuck (worker/page.js): Ryan's LinkedIn post about Zuck sharing the team's
 // work, behind the card in his LinkedIn Featured section. Featured takes no
 // link to LinkedIn's own posts, and the post's own card there is mostly blank,
@@ -59,8 +70,8 @@ export const ROWS = [
     rowKey: 'pod-row',
     platforms: [
       { key: 'pod-youtube', label: 'YouTube', url: YOUTUBE_CHANNEL, color: '#ff0000', icon: ICONS.youtube },
-      { key: 'pod-spotify', label: 'Spotify', url: 'https://open.spotify.com/show/0MX9PyeCzDhdlyRv6slwIX', color: '#1db954', icon: ICONS.spotify },
-      { key: 'pod-apple', label: 'Apple Podcasts', url: 'https://podcasts.apple.com/us/podcast/the-peterman-pod/id1777363835', color: '#a970ff', icon: ICONS.apple }
+      { key: 'pod-spotify', label: 'Spotify', url: SPOTIFY_SHOW, color: '#1db954', icon: ICONS.spotify },
+      { key: 'pod-apple', label: 'Apple Podcasts', url: APPLE_SHOW, color: '#a970ff', icon: ICONS.apple }
     ]
   },
   {
