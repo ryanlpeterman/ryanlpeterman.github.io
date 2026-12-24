@@ -14,6 +14,19 @@ const KICKSTARTER = 'https://www.kickstarter.com/projects/ryanlpeterman/compose-
 // too: when the Substack moves, change it here and every profile, video
 // description and show note that links to /newsletter follows.
 export const SUBSTACK = 'https://www.developing.dev/';
+// /zuck (worker/page.js): Ryan's LinkedIn post about Zuck sharing the team's
+// work, behind the card in his LinkedIn Featured section. Featured takes no
+// link to LinkedIn's own posts, and the post's own card there is mostly blank,
+// so the card points here. The picture is a screenshot of Zuck's post.
+export const ZUCK_POST = {
+  url: 'https://www.linkedin.com/posts/ryanlpeterman_mark-zuckerberg-on-instagram-our-instagram-activity-6994387208375873536-16ln',
+  title: 'Zuck on our work',
+  about: 'Reducing Instagram’s basic video compute time by 94%',
+  image: 'https://www.ryanlpeterman.dev/zuck.png',
+  width: 1200,
+  height: 628,
+  alt: 'Zuck’s Instagram post: “Our Instagram engineering team developed a way to dramatically improve video quality.” 42,206 likes'
+};
 const ZUCK_IG = 'https://www.instagram.com/p/CkihQRtO5yO/';
 const ZUCK_FB = 'https://www.facebook.com/4/videos/884058129426425/';
 const IG_COMPUTE_POST = 'https://engineering.fb.com/2022/11/04/video-engineering/instagram-video-processing-encoding-reduction/';

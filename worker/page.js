@@ -9,16 +9,18 @@
 //                 used in profiles, video descriptions and show notes. Logged
 //                 as its own kind, 'link', so the page's clicks and the launch
 //                 posts' short links are counted as before
+//   /zuck         302 to a LinkedIn post (worker/site.js ZUCK_POST), logged the
+//                 same way; a link previewer gets its card instead, like /go
 // Nothing is stored on the visitor's device: the view id travels only in the
 // page's own links.
 import { botClassOf } from './bot.js';
 import { loadSite } from './data.js';
 import { episodeOut } from './finder.js';
-import { lookup } from './go.js';
+import { cardResponse, isPreviewer, lookup } from './go.js';
 import { logEvent } from './log.js';
 import { deviceOf, platformOf, refHost } from './platform.js';
 import { renderNotFound, renderPage } from './render.js';
-import { OUT, SUBSTACK } from './site.js';
+import { OUT, PROFILE, SUBSTACK, ZUCK_POST } from './site.js';
 
 const VIEW_ID = /^[0-9a-f-]{8,40}$/i;
 const OUT_KEY = /^\/out\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/;
@@ -96,23 +98,30 @@ export async function handleOut(request, env, ctx) {
   return new Response(null, { status: 302, headers: { location: target || '/', 'cache-control': 'no-store' } });
 }
 
-export const isNewsletter = (pathname) => /^\/newsletter\/?$/i.test(String(pathname));
+// The addresses with a name of their own. One with an `image` has a card.
+const NAMED = new Map([['newsletter', { url: SUBSTACK }], ['zuck', ZUCK_POST]]);
+const nameOf = (pathname) => ((/^\/([a-z]+)\/?$/i.exec(String(pathname)) || [])[1] || '').toLowerCase();
+
+export const isNamed = (pathname) => NAMED.has(nameOf(pathname));
 
 // 302 and no-store, like /go: a cached redirect would outlive a move.
-export function handleNewsletter(request, env, ctx) {
+export function handleNamed(request, env, ctx) {
   const url = new URL(request.url);
+  const name = nameOf(url.pathname);
+  const target = NAMED.get(name);
   const referer = request.headers.get('referer') || '';
   const { userAgent, ...where } = common(request);
   ctx.waitUntil(logEvent(env, {
     kind: 'link',
-    path: '/newsletter',
-    code: 'newsletter',
+    path: `/${name}`,
+    code: name,
     dest: 'other',
     platform: platformOf({ path: '/', s: url.searchParams.get('s') || '', referer, userAgent }),
     ref_host: refHost(referer),
     ...where
   }));
-  return new Response(null, { status: 302, headers: { location: SUBSTACK, 'cache-control': 'no-store' } });
+  if (target.image && isPreviewer(request)) return cardResponse({ self: `https://www.ryanlpeterman.dev/${name}`, site: PROFILE.name, ...target });
+  return new Response(null, { status: 302, headers: { location: target.url, 'cache-control': 'no-store' } });
 }
 
 export function notFound(request) {

@@ -62,7 +62,9 @@ repository's Settings → Pages.
   and `/out/<key>` (302, one `click` row joined to the view); `/newsletter`
   (302 to `SUBSTACK` in `worker/site.js`, one `link` row): the address in
   profiles, video descriptions and show notes, so a move of the Substack is
-  one line here
+  one line here; `/zuck` (`ZUCK_POST` there): a LinkedIn post, behind a card in
+  Ryan's LinkedIn Featured section, which takes no link to LinkedIn's own posts.
+  People get a 302, link previewers a card with the title and `static/zuck.png`
 - `worker/go.js` — `/go/<code>` short links (KV `go:<code>`); link previewers
   get a card with the episode's title and thumbnail (KV `og:<E###>`)
 - `worker/bot.js`, `worker/platform.js`, `worker/log.js`, `worker/schema.sql`
@@ -70,5 +72,6 @@ repository's Settings → Pages.
 - `worker/test/` — tests; `fixtures/` holds the last Next.js build of the page
   that the rendered page is checked against
 - `static/` — `globals.css` (all styling, design tokens in `:root`), avatar,
-  `share.png` (1200×628, the picture a shared link to the page shows), favicons, robots.txt, sitemap.xml
+  `share.png` (1200×628, the picture a shared link to the page shows), `zuck.png`
+  (1200×628, a screenshot of Zuck's Instagram post taken 2026-12-24), favicons, robots.txt, sitemap.xml
 - No cookies, no IP addresses, no user-agent strings are stored.

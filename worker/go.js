@@ -73,30 +73,29 @@ async function lookupOg(env, episode) {
 
 const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-// The card a previewer reads. A person who somehow lands here is sent on by
-// the script; previewers do not run it.
-export function previewPage({ code, record, og }) {
-  const title = esc(og.title), image = esc(og.image), dest = esc(record.url);
-  const about = esc(ACTION[record.dest] || 'The Peterman Pod');
-  const self = esc(`https://ryanlpeterman.dev/go/${code}`);
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title}</title>
-<meta name="description" content="${about}">
+// The card a previewer reads: `self` is the address shared, `url` where it
+// leads. A person who somehow lands here is sent on by the script; previewers
+// do not run it.
+export function cardResponse({ self, url, site, title, about, image, width, height, alt }) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(title)}</title>
+<meta name="description" content="${esc(about)}">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="The Peterman Pod">
-<meta property="og:title" content="${title}">
-<meta property="og:description" content="${about}">
-<meta property="og:image" content="${image}">
-<meta property="og:image:width" content="1280">
-<meta property="og:image:height" content="720">
-<meta property="og:image:alt" content="${title}">
-<meta property="og:url" content="${self}">
+<meta property="og:site_name" content="${esc(site)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(about)}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:width" content="${width}">
+<meta property="og:image:height" content="${height}">
+<meta property="og:image:alt" content="${esc(alt)}">
+<meta property="og:url" content="${esc(self)}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${title}">
-<meta name="twitter:description" content="${about}">
-<meta name="twitter:image" content="${image}">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(about)}">
+<meta name="twitter:image" content="${esc(image)}">
 <meta name="robots" content="noindex">
-<script>location.replace(${JSON.stringify(record.url).replace(/</g, '\\u003c')})</script>
-</head><body><p><a href="${dest}">${title}</a></p></body></html>`;
+<script>location.replace(${JSON.stringify(url).replace(/</g, '\\u003c')})</script>
+</head><body><p><a href="${esc(url)}">${esc(title)}</a></p></body></html>`;
+  return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
 const redirect = (location) => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store' } });
@@ -132,7 +131,12 @@ export async function handleGo(request, env, ctx) {
   if (record && isPreviewer(request)) {
     let og = null;
     try { og = await lookupOg(env, record.episode); } catch (error) { console.error('og lookup failed:', error && error.message); }
-    if (og) return new Response(previewPage({ code, record, og }), { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    if (og) {
+      return cardResponse({
+        self: `https://ryanlpeterman.dev/go/${code}`, url: record.url, site: 'The Peterman Pod',
+        title: og.title, about: ACTION[record.dest] || 'The Peterman Pod', image: og.image, width: 1280, height: 720, alt: og.title
+      });
+    }
   }
   return redirect(record ? record.url : HOME);
 }

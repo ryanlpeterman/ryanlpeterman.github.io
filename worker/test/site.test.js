@@ -270,6 +270,33 @@ test('/newsletter: 302 to the newsletter on either host, logged as a link, never
   }
 });
 
+test('/zuck: a person is sent to the LinkedIn post, a platform building a card gets the title and picture', async () => {
+  const { env, rows } = fakeEnv();
+  const post = 'https://www.linkedin.com/posts/ryanlpeterman_mark-zuckerberg-on-instagram-our-instagram-activity-6994387208375873536-16ln';
+  for (const url of ['https://www.ryanlpeterman.dev/zuck', 'https://ryanlpeterman.dev/zuck', 'https://www.ryanlpeterman.dev/Zuck/']) {
+    const res = await call(env, url, { headers: { 'user-agent': SAFARI, referer: 'https://www.linkedin.com/' } });
+    assert.equal(res.status, 302, url);
+    assert.equal(res.headers.get('location'), post, url);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  }
+  const row = rowObject(rows[0]);
+  assert.deepEqual({ kind: row.kind, path: row.path, code: row.code, platform: row.platform, bot: row.bot }, { kind: 'link', path: '/zuck', code: 'zuck', platform: 'li', bot: 0 });
+
+  const card = await call(env, 'https://www.ryanlpeterman.dev/zuck', { headers: { 'user-agent': 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)' } });
+  assert.equal(card.status, 200);
+  const html = await card.text();
+  assert.match(html, /<meta property="og:title" content="Zuck on our work">/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/www\.ryanlpeterman\.dev\/zuck">/);
+  assert.match(html, /<meta property="og:site_name" content="Ryan Peterman">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/www\.ryanlpeterman\.dev\/zuck\.png">/);
+  const png = readFileSync(new URL('../../static/zuck.png', import.meta.url));
+  assert.match(html, new RegExp(`og:image:width" content="${png.readUInt32BE(16)}"[^]*og:image:height" content="${png.readUInt32BE(20)}"`), 'the picture is the size the card says');
+  assert.equal(rowObject(rows[3]).bot, 1);
+
+  // The newsletter has no card: a previewer follows it to the Substack's own.
+  assert.equal((await call(env, 'https://www.ryanlpeterman.dev/newsletter', { headers: { 'user-agent': 'LinkedInBot/1.0' } })).status, 302);
+});
+
 test('/out with an unknown or malformed key goes home', async () => {
   const { env, rows } = fakeEnv();
   for (const path of ['/out/no-such-key', '/out', '/out/', '/out/A_B', '/out/a/b']) {
