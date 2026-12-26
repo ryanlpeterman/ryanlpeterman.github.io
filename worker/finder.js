@@ -44,7 +44,7 @@ function dataFor(episodes) {
 }
 const icon = (dest, color, path) => `<template id="finder-${dest}"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color:${color}">${path}</svg></template>`;
 const BODY = '<form role="search" action="/">'
-  + '<label class="finder-label" for="finder-input">Which guest/episode are you looking for?</label>'
+  + '<label class="finder-label" for="finder-input">Search every episode</label>'
   + '<span class="finder-field"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>'
   + '<input id="finder-input" name="q" type="search" maxlength="80" placeholder="Vint Cerf, Turing Award, OpenAI…" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/></span>'
   + '</form><ul id="finder-results" class="finder-results" aria-live="polite"></ul>'
@@ -55,5 +55,5 @@ const NO_EPISODES = [];
 
 export function finder(view, episodes = NO_EPISODES) {
   const tail = `?v=${encodeURIComponent(view.viewId)}&amp;s=${encodeURIComponent(view.platform)}`;
-  return `<section id="finder" class="finder rise" style="animation-delay:210ms" aria-label="Find an episode" data-tail="${tail}">${BODY}${dataFor(episodes)}${TAIL}</section>`;
+  return `<section id="finder" class="finder" aria-label="Find an episode" data-tail="${tail}">${BODY}${dataFor(episodes)}${TAIL}</section>`;
 }

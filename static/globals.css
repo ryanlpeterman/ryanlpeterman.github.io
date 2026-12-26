@@ -3,6 +3,7 @@
 /* ------------------------------------------------------------------ */
 
 :root {
+  color-scheme: dark; /* the scrollbar too */
   --bg: #0f0e0d;
   --surface: #161513;
   --surface-hover: #1d1b18;
@@ -10,7 +11,7 @@
   --border-hover: #3b362d;
   --text: #f2efe9;
   --text-secondary: #a8a299;
-  --text-tertiary: #6b665e;
+  --text-tertiary: #8f897f;
   /* The thumbnails' purple, and a lighter tint of it that reads as small text. */
   --brand: #5465cd;
   --accent: #8d98f3;
@@ -42,30 +43,6 @@ body {
   min-height: 100vh;
 }
 
-/* Soft glow rising from the top, fixed behind everything */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -2;
-  background: radial-gradient(
-    ellipse 70% 45% at 50% -8%,
-    rgba(84, 101, 205, 0.14),
-    transparent 70%
-  );
-}
-
-/* Fine film grain */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-}
-
 a {
   color: inherit;
 }
@@ -75,38 +52,13 @@ a {
 }
 
 /* ------------------------------------------------------------------ */
-/* Entrance                                                            */
-/* ------------------------------------------------------------------ */
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.rise {
-  animation: rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rise {
-    animation: none;
-  }
-}
-
-/* ------------------------------------------------------------------ */
 /* Profile                                                             */
 /* ------------------------------------------------------------------ */
 
 .page {
   max-width: var(--page-width);
   margin: 0 auto;
-  padding: 64px 22px 72px;
+  padding: 48px 24px;
   text-align: center;
 }
 
@@ -116,7 +68,6 @@ a {
   border-radius: 50%;
   object-fit: cover;
   border: 1px solid var(--border-hover);
-  outline: 6px solid rgba(84, 101, 205, 0.12);
 }
 
 .profile-name {
@@ -126,14 +77,14 @@ a {
   font-size: 40px;
   line-height: 1.1;
   letter-spacing: 0.01em;
-  margin: 18px 0 6px;
+  margin: 16px 0 4px;
 }
 
 .profile-bio {
   margin: 0;
   color: var(--text-secondary);
-  /* Scales down on narrow phones so the first bio line stays on one line */
-  font-size: clamp(11.5px, 3.2vw, 15px);
+  font-size: 14px;
+  text-wrap: balance;
 }
 
 .social-row {
@@ -151,12 +102,11 @@ a {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  transition: background 140ms ease, transform 140ms ease;
+  transition: background 140ms ease;
 }
 
 .social-row a:hover {
   background: var(--surface-hover);
-  transform: translateY(-2px);
 }
 
 /* ------------------------------------------------------------------ */
@@ -164,15 +114,14 @@ a {
 /* ------------------------------------------------------------------ */
 
 .finder {
-  margin-top: 28px;
-  padding-top: 4px;
+  margin-top: 24px;
   text-align: left;
 }
 
 .finder-label {
   display: block;
-  margin-bottom: 12px;
-  font-size: 15.5px;
+  margin-bottom: 8px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
   text-align: center;
@@ -181,9 +130,9 @@ a {
 .finder-field {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 50px;
-  padding: 0 20px;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
   background: var(--surface);
   border: 1px solid var(--border-hover);
   border-radius: 14px;
@@ -236,7 +185,7 @@ a {
 }
 
 .finder-on .finder-results {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 /* On a phone the box in use is the top of the page (client/finder.js): what is
@@ -245,22 +194,13 @@ a {
   display: none;
 }
 
-/* What comes back when the box is cleared or left is there at once. */
-.finder-used .rise {
-  animation: none;
-}
-
 .finder-open > .finder {
   margin-top: 0;
 }
 
 .finder-open {
-  padding-top: 20px !important;
+  padding-top: 24px !important;
   min-height: 100vh;
-}
-
-.finder + .links {
-  margin-top: 24px;
 }
 
 /* While someone searches, the results are the page. */
@@ -277,14 +217,13 @@ a {
   grid-template-columns: 96px minmax(0, 1fr) auto;
   grid-template-rows: auto auto auto;
   align-content: center;
-  column-gap: 14px;
+  column-gap: 16px;
   min-height: 82px;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 8px;
 }
 
 .finder-row + .finder-row {
-  border-top: 1px solid rgba(41, 38, 33, 0.6);
+  border-top: 1px solid var(--border);
 }
 
 .finder-row:hover {
@@ -314,21 +253,21 @@ a {
 }
 
 .finder-guest {
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.01em;
 }
 
 .finder-credential {
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--text-tertiary);
 }
 
 .finder-text > .finder-title {
   grid-column: 2 / 4;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--text-secondary);
 }
@@ -345,9 +284,9 @@ a {
 }
 
 .finder-none {
-  padding: 22px 12px;
+  padding: 24px 8px;
   color: var(--text-secondary);
-  font-size: 14.5px;
+  font-size: 14px;
   text-align: center;
 }
 
@@ -358,26 +297,30 @@ a {
 
 @media (max-width: 480px) {
   .finder-row {
-    grid-template-columns: 80px minmax(0, 1fr) auto;
-    column-gap: 10px;
-    padding: 10px 0;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    padding: 8px 0;
   }
 
   .finder-row img {
-    width: 80px;
-    height: 45px;
+    width: 72px;
+    height: 41px;
   }
 
   .finder-guest {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .finder-text > .finder-title {
-    font-size: 12.5px;
+    font-size: 14px;
+  }
+
+  .finder-credential {
+    letter-spacing: -0.01em;
   }
 
   .finder-row .platform-icon {
-    width: 30px;
+    width: 29px;
     height: 40px;
   }
 
@@ -393,22 +336,21 @@ a {
 .links {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 40px;
+  gap: 8px;
+  margin-top: 24px;
   text-align: left;
 }
 
 .link-button {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 16px 20px;
+  gap: 16px;
+  padding: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   text-decoration: none;
-  transition: background 140ms ease, border-color 140ms ease,
-    transform 140ms ease;
+  transition: background 140ms ease, border-color 140ms ease;
 }
 
 /* Only with a pointer: on a phone the row that slides under the finger that
@@ -417,21 +359,6 @@ a {
   .link-button:hover {
     background: var(--surface-hover);
     border-color: var(--border-hover);
-    transform: translateY(-2px);
-  }
-}
-
-.link-index {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-  color: var(--text-tertiary);
-  flex-shrink: 0;
-}
-
-@media (hover: hover) {
-  .link-button:hover .link-index {
-    color: var(--accent);
   }
 }
 
@@ -442,7 +369,7 @@ a {
 
 .link-title {
   display: block;
-  font-size: 15.5px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -450,7 +377,7 @@ a {
 .link-sub {
   display: block;
   margin-top: 1px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-tertiary);
 }
 
@@ -470,7 +397,7 @@ a {
 
 .platform-icons {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -483,13 +410,12 @@ a {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  transition: background 140ms ease, transform 140ms ease;
+  transition: background 140ms ease;
 }
 
 @media (hover: hover) {
   .platform-icon:hover {
     background: rgba(255, 255, 255, 0.07);
-    transform: translateY(-2px);
   }
 }
 
@@ -505,13 +431,12 @@ a {
 @media (hover: hover) {
   .link-button:has(+ .episode-card):hover {
     border-color: var(--border) var(--border) transparent;
-    transform: none;
   }
 }
 
 .episode-card {
   position: relative; /* over the row, so the line between them shows */
-  margin-top: -13px;
+  margin-top: -9px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 0 0 14px 14px;
@@ -522,7 +447,7 @@ a {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 20px 14px;
+  padding: 16px;
   text-decoration: none;
   transition: background 140ms ease;
 }
@@ -547,25 +472,15 @@ a {
   min-width: 0;
 }
 
-.episode-eyebrow {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
 .episode-guest {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .episode-credential {
-  margin-left: 8px;
-  font-size: 12.5px;
+  display: block;
+  font-size: 14px;
   color: var(--text-tertiary);
 }
 
@@ -573,7 +488,7 @@ a {
   display: block;
   overflow: hidden;
   margin-top: 1px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--text-secondary);
   text-overflow: ellipsis;
@@ -582,18 +497,12 @@ a {
 
 @media (max-width: 480px) {
   .episode-link {
-    gap: 12px;
-    padding: 12px 14px;
+    padding: 16px;
   }
 
   .episode-link img {
     width: 96px;
     height: 54px;
-  }
-
-  .episode-credential {
-    display: block;
-    margin-left: 0;
   }
 }
 
@@ -602,27 +511,11 @@ a {
 /* ------------------------------------------------------------------ */
 
 .section-label {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 52px 0 10px;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
-}
-
-.section-label-tight {
-  margin-top: 16px;
-}
-
-.section-label::before,
-.section-label::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
+  margin: 48px 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-align: left;
 }
 
 /* About me bullets */
@@ -639,7 +532,7 @@ a {
 
 .about-list li {
   position: relative;
-  padding: 6px 0 6px 18px;
+  padding: 4px 0 4px 16px;
 }
 
 .about-list li:last-child {
@@ -649,7 +542,7 @@ a {
 .about-list li::before {
   content: '•';
   position: absolute;
-  left: 2px;
+  left: 0;
   color: var(--text-tertiary);
 }
 
@@ -672,40 +565,54 @@ a {
   text-align: left;
 }
 
+/* The whole row opens the post; the outlets under one keep their own links. */
 .post-links li {
-  padding: 9px 2px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  padding: 8px 0;
   font-size: 14px;
 }
 
 .post-links li + li {
-  border-top: 1px solid rgba(41, 38, 33, 0.6);
+  border-top: 1px solid var(--border);
 }
 
-.post-links a {
-  color: var(--text-secondary);
-  text-decoration: none;
-  transition: color 140ms ease;
-}
-
-.post-links a:hover {
+.post-link {
   color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: rgba(242, 239, 233, 0.3);
+  text-underline-offset: 3px;
+}
+
+.post-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+@media (hover: hover) {
+  .post-links li:hover {
+    background: var(--surface);
+  }
 }
 
 .post-year {
   color: var(--text-tertiary);
-  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
-  margin-right: 8px;
 }
 
 .credibility {
-  margin-top: 3px;
-  font-size: 12.5px;
+  margin-top: 4px;
+  font-size: 14px;
   line-height: 1.7;
   color: var(--text-tertiary);
 }
 
 .credibility a {
+  position: relative;
+  z-index: 1;
   color: var(--text-tertiary);
   text-decoration: underline;
   text-decoration-color: rgba(107, 102, 94, 0.4);
@@ -720,15 +627,10 @@ a {
 
 @media (max-width: 480px) {
   .page {
-    padding-top: 44px;
-  }
-
-  .profile-name {
-    font-size: 34px;
+    padding-top: 48px;
   }
 
   .link-button {
-    padding: 14px 16px;
-    gap: 14px;
+    padding: 16px;
   }
 }

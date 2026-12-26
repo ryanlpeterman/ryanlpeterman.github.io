@@ -55,20 +55,18 @@ function socialRow(view) {
     ` title="${escapeHtml(s.label)}" aria-label="${escapeHtml(s.label)}"`,
     `<svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg>`
   )).join('');
-  return `<div class="social-row rise" style="animation-delay:180ms">${links}</div>`;
+  return `<div class="social-row">${links}</div>`;
 }
 
 function rows(view, latest) {
   const html = ROWS.map((row, i) => {
-    const index = String(i + 1).padStart(2, '0');
     const icons = row.platforms.map((p) => ext(
       outHref(p.key, view),
       ` title="${escapeHtml(p.label)}" aria-label="${escapeHtml(`${row.title} on ${p.label}`)}" class="platform-icon" style="color:${p.color}"`,
       `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${p.icon}</svg>`
     )).join('');
-    return `<div class="link-button rise" style="animation-delay:${240 + i * 70}ms">`
+    return `<div class="link-button">`
       + ext(outHref(row.rowKey, view), ' class="row-link" aria-hidden="true" tabindex="-1"', '')
-      + `<span class="link-index">${index}</span>`
       + `<span class="link-body"><span class="link-title">${escapeHtml(row.title)}</span><span class="link-sub">${escapeHtml(row.sub)}</span></span>`
       + `<span class="platform-icons">${icons}</span>`
       + '</div>'
@@ -81,20 +79,19 @@ function about(view) {
   const items = ABOUT.map((pieces) => '<li>' + pieces.map((piece) => (
     typeof piece === 'string' ? escapeHtml(piece) : ext(outHref(piece.key, view), '', escapeHtml(piece.text))
   )).join('') + '</li>').join('');
-  return `<div class="rise" style="animation-delay:580ms"><h2 class="section-label">About me</h2><ul class="about-list">${items}</ul></div>`;
+  return `<div><h2 class="section-label">About me</h2><ul class="about-list">${items}</ul></div>`;
 }
 
 function posts(view) {
   const items = POSTS.map((post) => {
-    let html = `<li><span class="post-year">${post.year}</span>${ext(outHref(post.key, view), '', escapeHtml(post.title))}`;
+    let html = `<li>${ext(outHref(post.key, view), ' class="post-link"', escapeHtml(post.title))}<span class="post-year">${post.year}</span>`;
     if (post.credibility) {
-      const zuck = post.credibility.zuck.map((c, i) => `<span>${i > 0 ? ', ' : ''}${ext(outHref(c.key, view), '', escapeHtml(c.label))}</span>`).join('');
-      const outlets = post.credibility.outlets.map((o, i) => `<span>${i > 0 ? ', ' : ''}${ext(outHref(o.key, view), '', `ex${i + 1}`)}</span>`).join('');
-      html += `<div class="credibility">as seen on: ${zuck} and several news outlets (${outlets})</div>`;
+      const outlets = post.credibility.outlets.map((o) => ext(outHref(o.key, view), '', escapeHtml(o.label))).join(', ');
+      html += `<div class="credibility">Covered by ${outlets}</div>`;
     }
     return html + '</li>';
   }).join('');
-  return `<div class="rise" style="animation-delay:640ms"><h2 class="section-label section-label-tight">Posts</h2><ul class="post-links">${items}</ul></div>`;
+  return `<div><h2 class="section-label">Posts</h2><ul class="post-links">${items}</ul></div>`;
 }
 
 // The latest episode, for every visitor: one line under the podcast's row,
@@ -106,12 +103,11 @@ export function thumbnailOf(latest) {
 
 function card(latest, view) {
   const code = latest.codes.yt || latest.codes.sp || latest.codes.ap;
-  return '<section class="episode-card rise" style="animation-delay:240ms" aria-label="Latest episode">'
+  return '<section class="episode-card" aria-label="Latest episode">'
     + ext(goHref(code, view), ' class="episode-link"',
       `<img src="${escapeHtml(thumbnailOf(latest))}" alt="" width="112" height="63" loading="eager" decoding="async"/>`
       + '<span class="episode-body">'
-      + '<span class="episode-eyebrow">Latest episode</span>'
-      + `<span class="episode-guest">${escapeHtml(latest.guest)}</span>`
+      + `<span class="episode-guest">Latest episode: ${escapeHtml(latest.guest)}</span>`
       + (latest.credential ? `<span class="episode-credential">${escapeHtml(latest.credential)}</span>` : '')
       + `<span class="episode-title">${escapeHtml(latest.title)}</span>`
       + '</span>')
@@ -121,9 +117,9 @@ function card(latest, view) {
 // view: { viewId, platform }; latest: checked site data's latest, or null.
 export function renderPage({ view, latest, episodes }) {
   const main = '<main class="page">'
-    + '<div class="rise" style="animation-delay:0ms"><img class="avatar" src="/avatar.png" alt="Ryan Peterman" width="92" height="92"/></div>'
-    + `<h1 class="profile-name rise" style="animation-delay:60ms">${escapeHtml(PROFILE.name)}</h1>`
-    + `<p class="profile-bio rise" style="animation-delay:120ms">${PROFILE.bio.map(escapeHtml).join('<br/>')}</p>`
+    + '<div><img class="avatar" src="/avatar.png" alt="Ryan Peterman" width="92" height="92"/></div>'
+    + `<h1 class="profile-name">${escapeHtml(PROFILE.name)}</h1>`
+    + `<p class="profile-bio">${PROFILE.bio.map(escapeHtml).join('<br/>')}</p>`
     + socialRow(view)
     + finder(view, episodes)
     + rows(view, latest)

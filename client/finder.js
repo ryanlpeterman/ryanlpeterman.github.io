@@ -142,7 +142,7 @@
     var open = phone && (document.activeElement === input || Boolean(input.value.trim()));
     if (box.parentNode.classList.contains('finder-open') === open) return;
     box.parentNode.classList.toggle('finder-open', open);
-    if (open) { box.parentNode.classList.add('finder-used'); scrollTo(0, 0); }
+    if (open) scrollTo(0, 0);
   };
   input.addEventListener('focus', place);
   // Later, so a tap on the clear button or a result lands before the page moves.

@@ -85,7 +85,7 @@ export const ROWS = [
   },
   {
     title: 'The Peterman Post',
-    sub: 'My newsletter · 100k+ subscribers',
+    sub: 'Newsletter with 100k+ subscribers',
     rowKey: 'newsletter-row',
     platforms: [
       { key: 'newsletter-substack', label: 'Substack', url: SUBSTACK, color: '#ff6719', icon: ICONS.substack }
@@ -97,13 +97,11 @@ export const ROWS = [
 // pieces are written as they read, spaces included.
 export const ABOUT = [
   [
-    'Got promoted to Staff at Instagram 3 years out of college through a combination of luck and hard work (Mark Zuckerberg talking about part of my Staff promo work on his ',
-    { key: 'about-zuck-ig', url: ZUCK_IG, text: 'IG' },
+    'Got promoted to Staff at Instagram 3 years out of college through a combination of luck and hard work. Mark Zuckerberg talked about part of that work on his ',
+    { key: 'about-zuck-ig', url: ZUCK_IG, text: 'Instagram' },
     ' and ',
-    { key: 'about-zuck-fb', url: ZUCK_FB, text: 'FB' },
-    ' - ',
-    { key: 'about-blog-post', url: IG_COMPUTE_POST, text: 'technical blog post I wrote here' },
-    ').'
+    { key: 'about-zuck-fb', url: ZUCK_FB, text: 'Facebook' },
+    '.'
   ],
   [
     'Shared what I learned ',
@@ -115,12 +113,7 @@ export const ABOUT = [
   [
     'Started a podcast and ',
     { key: 'about-quit', url: QUIT_POST, text: 'quit my job' },
-    ' to work on it full time. Interviewing top technical folks to share their learnings.'
-  ],
-  [
-    'I\'m also ',
-    { key: 'about-keyboard', url: KICKSTARTER, text: 'building an ergonomic keyboard' },
-    ' because I didn\'t see any options that fit what I wanted.'
+    ' to work on it full time.'
   ]
 ];
 
@@ -137,14 +130,10 @@ export const POSTS = [
     title: 'Reducing Instagram’s Basic Video Compute Time by 94%',
     url: IG_COMPUTE_POST,
     credibility: {
-      zuck: [
-        { key: 'post-ig-compute-zuck-ig', label: 'Zuck’s IG', url: ZUCK_IG },
-        { key: 'post-ig-compute-zuck-fb', label: 'Zuck’s FB', url: ZUCK_FB }
-      ],
       outlets: [
-        { key: 'post-ig-compute-ex1', url: 'https://thenewstack.io/how-instagram-prepared-for-a-tsunami-of-high-definition-video/' },
-        { key: 'post-ig-compute-ex2', url: 'https://siliconangle.com/2022/11/04/meta-develops-new-hardware-efficient-video-processing-method/' },
-        { key: 'post-ig-compute-ex3', url: 'https://interestingengineering.com/culture/instagram-decreases-video-compute-time-by-94-without-updating-hardware' }
+        { key: 'post-ig-compute-ex1', label: 'The New Stack', url: 'https://thenewstack.io/how-instagram-prepared-for-a-tsunami-of-high-definition-video/' },
+        { key: 'post-ig-compute-ex2', label: 'SiliconANGLE', url: 'https://siliconangle.com/2022/11/04/meta-develops-new-hardware-efficient-video-processing-method/' },
+        { key: 'post-ig-compute-ex3', label: 'Interesting Engineering', url: 'https://interestingengineering.com/culture/instagram-decreases-video-compute-time-by-94-without-updating-hardware' }
       ]
     }
   },
@@ -169,7 +158,6 @@ function buildOut() {
   for (const p of POSTS) {
     add(p.key, p.url);
     if (p.credibility) {
-      for (const c of p.credibility.zuck) add(c.key, c.url);
       for (const o of p.credibility.outlets) add(o.key, o.url);
     }
   }
