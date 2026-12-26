@@ -1,8 +1,7 @@
 // The page, as one HTML string: no React; the only client-side JavaScript is
-// the episode search's (worker/finder.js). The
-// markup but the search and the latest episode is the Next.js page's (app/page.js,
-// app/layout.js) as it was built, element for element, so the same CSS
-// (static/globals.css) draws the same page. Every outbound link goes through
+// the episode search's (worker/finder.js). static/globals.css draws it: three
+// text sizes, no glow, nothing that moves (Ryan, 2026-12-25). The page he
+// approved is worker/test/fixtures/page-main.html. Every outbound link goes through
 // the Worker: /out/<key> for the page's own links (worker/site.js), /go/<code>
 // for the latest episode, each carrying the view's id and platform so a click
 // joins its view.
@@ -95,7 +94,7 @@ function posts(view) {
   return `<div><h2 class="section-label">Posts</h2><ul class="post-links">${items}</ul></div>`;
 }
 
-// The latest episode, for every visitor: one line under the podcast's row,
+// The latest episode, for every visitor: guest and credential under the podcast's row,
 // which already has the platform icons. `latest` has been checked
 // (worker/data.js); the line opens YouTube, or the first app with a code.
 export function thumbnailOf(latest) {
@@ -108,7 +107,7 @@ function card(latest, view) {
     + ext(goHref(code, view), ' class="episode-link"',
       `<img src="${escapeHtml(thumbnailOf(latest))}" alt="" width="112" height="63" loading="eager" decoding="async"/>`
       + '<span class="episode-body">'
-      + `<span class="episode-guest">Latest episode: ${escapeHtml(latest.guest)}</span>`
+      + `<span class="episode-guest">Latest episode: <span>${escapeHtml(latest.guest)}</span></span>`
       + (latest.credential ? `<span class="episode-credential">${escapeHtml(latest.credential)}</span>` : '')
       + '</span>')
     + '</section>';

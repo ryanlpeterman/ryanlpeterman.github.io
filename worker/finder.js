@@ -1,6 +1,6 @@
-// The episode search at the top of the page: "Which guest/episode are you
-// looking for?" The catalog and the script are inside the page, so results
-// appear as the visitor types with no request but the thumbnails.
+// The episode search at the top of the page. The catalog and the script are
+// inside the page, so results appear as the visitor types with no request but
+// the thumbnails.
 // The catalog is catalog.js plus the episodes released since, which come with
 // the page's data (worker/data.js loadSite `episodes`).
 //   finder(view, episodes)          the section as HTML

@@ -71,7 +71,7 @@ test('each result opens the episode on YouTube, Spotify or Apple Podcasts throug
 test('the box is above everything but the profile, and the catalog cannot break out of its tag', () => {
   const html = renderPage({ view: { viewId: 'abc12345', platform: 'ig' } });
   assert.ok(html.indexOf('social-row') < html.indexOf('id="finder"') && html.indexOf('id="finder"') < html.indexOf('class="links"'));
-  assert.ok(html.includes('Which guest/episode are you looking for?'));
+  assert.ok(html.includes('Search every episode'));
   assert.ok(html.includes('data-tail="?v=abc12345&amp;s=ig"'));
   const data = /id="finder-data">([\s\S]*?)<\/script>/.exec(html)[1];
   assert.ok(!data.includes('<'));

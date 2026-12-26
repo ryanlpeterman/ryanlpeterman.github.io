@@ -4,8 +4,9 @@
 // address (worker/page.js). A key names a place on the page, so the same
 // address in two places has two keys and a click says which one was used.
 //
-// Ported from app/page.js (Next.js, removed 2026-12-20). Text and addresses
-// are unchanged.
+// The words are Ryan's (last approved 2026-12-25): he asked for the keyboard
+// line in About me and the "as seen on" line under the compute post to stay as
+// they are.
 import { ICONS } from './icons.js';
 
 const SPOTIFY_SHOW = 'https://open.spotify.com/show/0MX9PyeCzDhdlyRv6slwIX';

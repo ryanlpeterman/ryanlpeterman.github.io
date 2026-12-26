@@ -487,6 +487,11 @@ a {
   letter-spacing: -0.01em;
 }
 
+/* A name that does not fit beside the words starts the next line whole. */
+.episode-guest span {
+  display: inline-block;
+}
+
 .episode-credential {
   display: block;
   font-size: 14px;

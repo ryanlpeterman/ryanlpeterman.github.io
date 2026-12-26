@@ -1,17 +1,17 @@
-// The Worker-rendered page against the Next.js page it replaced, the card,
-// /out, and what is logged. Fixtures in ./fixtures were taken from the last
-// Next.js build of app/page.js and app/layout.js (baec7fa) before they were
-// removed.
+// The page against the version Ryan approved, the card, /out, and what is
+// logged. fixtures/page-main.html is that version (2026-12-25): after a change
+// he approved, `UPDATE_PAGE=1 npm test` writes it again, and the diff shows what
+// changed. The old-* fixtures are the last Next.js build (baec7fa): its links,
+// icons, head and 404 page still hold.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import worker from '../index.js';
 import { checkLatest, checkNext, forgetSiteData, loadLatest } from '../data.js';
 import { renderPage, renderNotFound } from '../render.js';
 import { OUT } from '../site.js';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
-const OLD_MAIN = fixture('old-main.html');
 const OLD_HEAD = fixture('old-head.html');
 const OLD_404_BODY = fixture('old-404-body.html');
 const OLD = JSON.parse(fixture('old-page.json'));
@@ -34,16 +34,17 @@ const SITE_DATA = { generated: '2026-12-20T00:00:00.000Z', latest: LATEST };
 const mainOf = (html) => html.slice(html.indexOf('<main'), html.indexOf('</main>') + 7);
 const headOf = (html) => html.slice(html.indexOf('<head>') + 6, html.indexOf('</head>'));
 
-// The new page with every /out link turned back into its address and the
-// card and the search removed: what the old page would have been.
-function asOldPage(html) {
+// The page with every /out link turned back into its address, without the card
+// and the search, an element a line so that a diff can be read.
+function plainPage(html) {
   return mainOf(html)
     .replace(/<section class="episode-card[\s\S]*?<\/section>/, '')
     .replace(/<section id="finder"[\s\S]*?<\/section>/, '')
     .replace(/href="\/out\/([a-z0-9-]+)\?v=[^"&]+&amp;s=[a-z]+"/g, (_, key) => {
       assert.ok(OUT.has(key), `unknown key ${key}`);
       return `href="${OUT.get(key)}"`;
-    });
+    })
+    .replace(/(<\/(?:h1|h2|p|a|li|div|ul)>)(?=<)/g, '$1\n') + '\n';
 }
 
 function fakeEnv({ kv = {}, preview = false, db = true } = {}) {
@@ -89,20 +90,21 @@ async function call(env, url, init = {}) {
 const COLUMNS = ['ts', 'kind', 'path', 'code', 'episode', 'dest', 'platform', 'post', 'view_id', 'country', 'device', 'ref_host', 'bot'];
 const rowObject = (row) => Object.fromEntries(COLUMNS.map((c, i) => [c, row.values[i]]));
 
-test('without the card, the page is the Next.js page, element for element', () => {
+test('without the card, the page is the approved page, element for element', () => {
   const html = renderPage({ view: { viewId: '00000000-0000-4000-8000-000000000000', platform: 'direct' }, latest: null });
-  assert.equal(asOldPage(html), OLD_MAIN.replace(/<!-- -->/g, ''));
+  if (process.env.UPDATE_PAGE) writeFileSync(new URL('./fixtures/page-main.html', import.meta.url), plainPage(html));
+  assert.equal(plainPage(html), fixture('page-main.html'));
   assert.ok(!html.includes('episode-card'));
   assert.ok(!/<script/i.test(html.replace(/<section id="finder"[\s\S]*?<\/section>/, '')), 'no client-side JavaScript but the search');
 });
 
-test('with the card, everything below it is still the old page', () => {
+test('with the card, everything else is still the approved page', () => {
   const html = renderPage({ view: { viewId: '00000000-0000-4000-8000-000000000000', platform: 'ig' }, latest: checkLatest(SITE_DATA) });
   assert.ok(html.includes('episode-card'));
-  assert.equal(asOldPage(html), OLD_MAIN.replace(/<!-- -->/g, ''));
+  assert.equal(plainPage(html), fixture('page-main.html'));
 });
 
-test('every link and text of the old page is on the new one', () => {
+test('every link and icon of the old page is still on this one', () => {
   const html = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: checkLatest(SITE_DATA) });
   const urls = new Set(OUT.values());
   for (const link of OLD.links) {
@@ -110,9 +112,6 @@ test('every link and text of the old page is on the new one', () => {
     if (link.ariaLabel) assert.ok(html.includes(`aria-label="${link.ariaLabel}"`), link.ariaLabel);
     if (link.title) assert.ok(html.includes(`title="${link.title}"`), link.title);
   }
-  assert.equal(new Set(OLD.links.map((l) => l.href)).size, urls.size, 'no address added or lost');
-  const text = html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/&#x27;/g, '\'').replace(/&amp;/g, '&');
-  for (const t of OLD.texts) assert.ok(text.includes(t), `missing text ${t}`);
   for (const d of OLD.svgPaths) assert.ok(html.includes(`d="${d}"`), 'an icon changed');
   // Every outbound link opens a new tab through the Worker.
   const anchors = [...html.matchAll(/<a href="([^"]+)"([^>]*)>/g)];
@@ -162,17 +161,17 @@ test('the card: shown only with valid data', () => {
   assert.equal(full.thumbnail, null);
 });
 
-test('the card: guest, credential, title and thumbnail as one link through /go, under the podcast\'s row', () => {
+test('the card: guest, credential and thumbnail as one link through /go, under the podcast\'s row', () => {
   const html = renderPage({ view: { viewId: '11111111-2222-4333-8444-555555555555', platform: 'ig' }, latest: checkLatest(SITE_DATA) });
   const card = /<section class="episode-card[\s\S]*?<\/section>/.exec(html)[0];
-  assert.ok(card.includes('>Mitchell Hashimoto<'));
+  assert.ok(card.includes('>Latest episode: <span>Mitchell Hashimoto</span><'));
   assert.ok(card.includes('>Co-Creator of HashiCorp<'));
-  assert.ok(card.includes('>How To Be A Great Engineer In The AI Era<'));
+  assert.ok(!card.includes('How To Be A Great Engineer'), 'the YouTube title mostly repeats the credential');
   assert.ok(card.includes('src="https://i.ytimg.com/vi/qHrXR1KYVjg/hqdefault.jpg"'));
   assert.deepEqual([...card.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/go/hashimoto-yt-site?v=11111111-2222-4333-8444-555555555555&amp;s=ig']);
   assert.ok(html.indexOf('The Peterman Pod') < html.indexOf('episode-card') && html.indexOf('episode-card') < html.indexOf('>Compose<'));
   // Text is escaped.
-  const hostile = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: checkLatest({ latest: { ...LATEST, guest: '<b>x</b>', title: 'a "b" & c' } }) });
+  const hostile = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: checkLatest({ latest: { ...LATEST, guest: '<b>x</b>', credential: 'a "b" & c' } }) });
   assert.ok(hostile.includes('&lt;b&gt;x&lt;/b&gt;') && hostile.includes('a &quot;b&quot; &amp; c'));
 });
 

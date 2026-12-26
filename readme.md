@@ -72,8 +72,10 @@ repository's Settings → Pages.
   Another profile uses the same names with its own ending (`-ig`, `-li`, …)
 - `worker/bot.js`, `worker/platform.js`, `worker/log.js`, `worker/schema.sql`
   — the bot rule, where a visitor came from, the D1 insert, the table
-- `worker/test/` — tests; `fixtures/` holds the last Next.js build of the page
-  that the rendered page is checked against
+- `worker/test/` — tests; `fixtures/page-main.html` is the page Ryan approved,
+  and any other page fails (`UPDATE_PAGE=1 npm test` writes it again after a
+  change he approved). The `old-*` fixtures are the last Next.js build, for its
+  links, icons, head and 404 page
 - `static/` — `globals.css` (all styling, design tokens in `:root`), avatar,
   `share.png` (1200×628, the picture a shared link to the page shows), `zuck.png`
   (1200×628, a screenshot of Zuck's Instagram post taken 2026-12-24), favicons, robots.txt, sitemap.xml
