@@ -123,6 +123,7 @@ export const ABOUT = [
 ];
 
 export const POSTS = [
+  { key: 'post-quit-update', year: 2026, title: 'Update on Quitting My Job', url: 'https://www.developing.dev/p/update-on-quitting-my-job' },
   { key: 'post-quit', year: 2026, title: 'I Quit My Job', url: QUIT_POST },
   { key: 'post-quality-of-life', year: 2025, title: 'What To Buy That Improves Quality of Life', url: 'https://www.developing.dev/p/what-to-buy-that-improves-quality' },
   { key: 'post-confidence', year: 2024, title: 'Engineering Confidence', url: 'https://www.developing.dev/p/engineering-confidence' },
