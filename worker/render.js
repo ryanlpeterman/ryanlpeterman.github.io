@@ -86,8 +86,9 @@ function posts(view) {
   const items = POSTS.map((post) => {
     let html = `<li>${ext(outHref(post.key, view), ' class="post-link"', escapeHtml(post.title))}<span class="post-year">${post.year}</span>`;
     if (post.credibility) {
-      const outlets = post.credibility.outlets.map((o) => ext(outHref(o.key, view), '', escapeHtml(o.label))).join(', ');
-      html += `<div class="credibility">Covered by ${outlets}</div>`;
+      const zuck = post.credibility.zuck.map((c, i) => `<span>${i > 0 ? ', ' : ''}${ext(outHref(c.key, view), '', escapeHtml(c.label))}</span>`).join('');
+      const outlets = post.credibility.outlets.map((o, i) => `<span>${i > 0 ? ', ' : ''}${ext(outHref(o.key, view), '', `ex${i + 1}`)}</span>`).join('');
+      html += `<div class="credibility">as seen on: ${zuck} and several news outlets (${outlets})</div>`;
     }
     return html + '</li>';
   }).join('');
@@ -109,7 +110,6 @@ function card(latest, view) {
       + '<span class="episode-body">'
       + `<span class="episode-guest">Latest episode: ${escapeHtml(latest.guest)}</span>`
       + (latest.credential ? `<span class="episode-credential">${escapeHtml(latest.credential)}</span>` : '')
-      + `<span class="episode-title">${escapeHtml(latest.title)}</span>`
       + '</span>')
     + '</section>';
 }
