@@ -5,9 +5,11 @@
 //   the bare domain     301 to the same path on www, as GitHub Pages did
 //   /                   the page, rendered here (worker/page.js, render.js)
 //   /out/<key>          one of the page's own links (worker/page.js)
+//   /seen              what happened on a page view (worker/seen.js)
 //   anything else       a static file from ./static, else the 404 page
 import { isPreview } from './data.js';
 import { handleGo } from './go.js';
+import { handleSeen } from './seen.js';
 import { handleNamed, handleOut, handlePage, isNamed, notFound } from './page.js';
 
 const WWW = 'www.ryanlpeterman.dev';
@@ -24,6 +26,7 @@ async function route(request, env, ctx) {
     return new Response(null, { status: 301, headers: { location: url.toString() } });
   }
   if (url.pathname === '/') return handlePage(request, env, ctx);
+  if (url.pathname === '/seen') return handleSeen(request, env, ctx);
   if (url.pathname === '/index.html') {
     return new Response(null, { status: 301, headers: { location: `/${url.search}` } });
   }

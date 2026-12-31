@@ -87,7 +87,7 @@ async function call(env, url, init = {}) {
   return response;
 }
 
-const COLUMNS = ['ts', 'kind', 'path', 'code', 'episode', 'dest', 'platform', 'post', 'view_id', 'country', 'device', 'ref_host', 'bot'];
+const COLUMNS = ['ts', 'kind', 'path', 'code', 'episode', 'dest', 'platform', 'post', 'view_id', 'country', 'device', 'ref_host', 'bot', 'data'];
 const rowObject = (row) => Object.fromEntries(COLUMNS.map((c, i) => [c, row.values[i]]));
 
 test('without the card, the page is the approved page, element for element', () => {
@@ -95,7 +95,7 @@ test('without the card, the page is the approved page, element for element', () 
   if (process.env.UPDATE_PAGE) writeFileSync(new URL('./fixtures/page-main.html', import.meta.url), plainPage(html));
   assert.equal(plainPage(html), fixture('page-main.html'));
   assert.ok(!html.includes('episode-card'));
-  assert.ok(!/<script/i.test(html.replace(/<section id="finder"[\s\S]*?<\/section>/, '')), 'no client-side JavaScript but the search');
+  assert.ok(!/<script/i.test(html.replace(/<section id="finder"[\s\S]*?<\/section>/, '').replace(/<script data-view="[0-9a-f-]+">[\s\S]*?<\/script>/, '')), 'no client-side JavaScript but the search and the visit');
 });
 
 test('with the card, everything else is still the approved page', () => {

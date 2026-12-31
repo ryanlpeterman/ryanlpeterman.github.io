@@ -3,7 +3,7 @@
 Personal link-in-bio site, served by one Cloudflare Worker
 (`ryanlpeterman-dev`) on `www.ryanlpeterman.dev/*` and `ryanlpeterman.dev/*`.
 The Worker renders the page itself (no React; the only client-side
-JavaScript is the episode search),
+JavaScript is the episode search and the visit's report),
 answers the `/go/<code>` short links, and logs page views and clicks to D1.
 Plan and history: podcast-production `docs/LINK_ATTRIBUTION_PLAN.md` and
 `links/MIGRATION_LOG.md`.
@@ -65,6 +65,15 @@ repository's Settings → Pages.
   one line here; `/zuck` (`ZUCK_POST` there): a LinkedIn post, behind a card in
   Ryan's LinkedIn Featured section, which takes no link to LinkedIn's own posts.
   People get a 302, link previewers a card with the title and `static/zuck.png`
+- `client/seen.js` — what happened on a page view: shown, searched, a search with
+  no match, how long it was on screen, how far it was scrolled, links clicked,
+  whether the page went away after a click, and whether the visitor came back.
+  `worker/seen.js` (`POST /seen`) logs each message as a `page` row joined to
+  its view; the last one is the whole visit. What is typed is never sent. Read it
+  with podcast-production's `npm run pp -- links page`
+- `worker/design.js` — a short name for the page as it looks now, logged with
+  each view. The build makes it from the page and `globals.css`, so every
+  redesign can be compared with the one before; a new episode does not change it
 - `worker/go.js` — `/go/<code>` short links (KV `go:<code>`); link previewers
   get a card with the episode's title and thumbnail (KV `og:<E###>`).
   `/go/spotify-yt`, `/go/apple-yt`, `/go/keyboard-yt` are the YouTube channel's

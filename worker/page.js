@@ -11,6 +11,7 @@
 //                 posts' short links are counted as before
 //   /zuck         302 to a LinkedIn post (worker/site.js ZUCK_POST), logged the
 //                 same way; a link previewer gets its card instead, like /go
+//   /seen         what happened on a view (worker/seen.js)
 // Nothing is stored on the visitor's device: the view id travels only in the
 // page's own links.
 import { botClassOf } from './bot.js';
@@ -18,7 +19,8 @@ import { loadSite } from './data.js';
 import { episodeOut } from './finder.js';
 import { cardResponse, isPreviewer, lookup } from './go.js';
 import { logEvent } from './log.js';
-import { deviceOf, platformOf, refHost } from './platform.js';
+import { DESIGN } from './design.js';
+import { deviceOf, inApp, platformOf, refHost, tagsOf } from './platform.js';
 import { renderNotFound, renderPage } from './render.js';
 import { OUT, PROFILE, SUBSTACK, ZUCK_POST } from './site.js';
 
@@ -48,9 +50,10 @@ export async function handlePage(request, env, ctx) {
   const { latest, episodes } = await loadSite(env);
   const referer = request.headers.get('referer') || '';
   const { userAgent, ...where } = common(request);
+  const tags = tagsOf(url.searchParams);
   const view = {
     viewId: crypto.randomUUID(),
-    platform: platformOf({ path: url.pathname, s: url.searchParams.get('s') || '', referer, userAgent })
+    platform: platformOf({ path: url.pathname, s: url.searchParams.get('s') || '', referer, userAgent, source: tags.source })
   };
   const response = htmlResponse(request, renderPage({ view, latest, episodes }));
   ctx.waitUntil(logEvent(env, {
@@ -60,6 +63,7 @@ export async function handlePage(request, env, ctx) {
     platform: view.platform,
     view_id: view.viewId,
     ref_host: refHost(referer),
+    data: JSON.stringify({ design: DESIGN, inapp: inApp(userAgent) ? 1 : 0, ...tags }),
     ...where
   }));
   return response;

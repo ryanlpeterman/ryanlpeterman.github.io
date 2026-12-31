@@ -4,7 +4,7 @@
 // nothing.
 import { isPreview } from './data.js';
 
-const COLUMNS = ['ts', 'kind', 'path', 'code', 'episode', 'dest', 'platform', 'post', 'view_id', 'country', 'device', 'ref_host', 'bot'];
+export const COLUMNS = ['ts', 'kind', 'path', 'code', 'episode', 'dest', 'platform', 'post', 'view_id', 'country', 'device', 'ref_host', 'bot', 'data'];
 
 export async function logEvent(env, event) {
   if (isPreview(env) || !env.DB) return;

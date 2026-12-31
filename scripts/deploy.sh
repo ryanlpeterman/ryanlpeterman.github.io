@@ -42,6 +42,13 @@ fi
 npm run -s build
 npm test
 
+# A column the Worker writes and the log lacks would lose every row without a
+# word (worker/log.js never throws), so the live log is asked first.
+if [ "$TARGET" = production ]; then
+  CLOUDFLARE_API_TOKEN="$(cat "$TOKEN_FILE")" CLOUDFLARE_ACCOUNT_ID="$(cat "$ACCOUNT_FILE")" \
+    wrangler d1 execute links --remote --json --command "SELECT name FROM pragma_table_info('events')" | node scripts/check-columns.mjs
+fi
+
 echo "deploy: wrangler deploy -c $CONFIG"
 CLOUDFLARE_API_TOKEN="$(cat "$TOKEN_FILE")" CLOUDFLARE_ACCOUNT_ID="$(cat "$ACCOUNT_FILE")" \
   wrangler deploy -c "$CONFIG"

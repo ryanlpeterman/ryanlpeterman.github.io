@@ -1,11 +1,12 @@
 // The page, as one HTML string: no React; the only client-side JavaScript is
-// the episode search's (worker/finder.js). static/globals.css draws it: three
+// the episode search's (worker/finder.js) and the visit's (client/seen.js). static/globals.css draws it: three
 // text sizes, no glow, nothing that moves (Ryan, 2026-12-25). The page he
 // approved is worker/test/fixtures/page-main.html. Every outbound link goes through
 // the Worker: /out/<key> for the page's own links (worker/site.js), /go/<code>
 // for the latest episode, each carrying the view's id and platform so a click
 // joins its view.
 import { finder } from './finder.js';
+import { SEEN_CLIENT } from './seen-client.js';
 import { ICONS } from './icons.js';
 import { ABOUT, META, POSTS, PROFILE, ROWS, SOCIALS } from './site.js';
 
@@ -125,7 +126,7 @@ export function renderPage({ view, latest, episodes }) {
     + about(view)
     + posts(view)
     + '</main>';
-  return document(head(), main);
+  return document(head(), main + `<script data-view="${escapeHtml(view.viewId)}">${SEEN_CLIENT}</script>`);
 }
 
 export function renderNotFound() {
