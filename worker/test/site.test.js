@@ -322,6 +322,9 @@ test('the trending row: the platform\'s own four, the newest always among them, 
   assert.deepEqual(reelsOf(ig), ['e080', 'e079', 'e071', 'e075']);
   assert.ok(ig.includes('>Full episodes from my reels<') && !ig.includes('class="episode-card"'));
   assert.ok(order(ig, 'class="reels"', 'id="finder"', 'class="links"', '>About me<'));
+  // Each name has the guest's credential under it.
+  assert.ok(ig.includes('<span>Steve Furber</span><span class="reel-credential">Co-Creator of ARM</span></a>'));
+  assert.equal(ig.split('class="reel-credential"').length - 1, 4);
   // The newest (E079) is fifth on X, so it takes the last place; a new release nobody has ranked yet comes first.
   assert.deepEqual(reelsOf(await pageFor('?s=x')), ['e071', 'e075', 'e044', 'e079']);
   // LinkedIn, no platform at all, and a platform without a list: what is watched everywhere.

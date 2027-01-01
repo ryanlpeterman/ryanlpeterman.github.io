@@ -134,7 +134,8 @@ function trendingRow(view, { latest, episodes, trending }) {
   if (cards.length < SHOWN) return '';
   return `<section class="reels" aria-labelledby="reels-label"><h2 id="reels-label" class="reels-label">${own ? HEADINGS[view.platform] : 'Popular episodes right now'}</h2><div class="reels-row">`
     + cards.map((c) => ext(outHref(`reel-${c.key}`, view), '',
-      `<img src="/thumb/${c.youtubeId}.jpg" alt="" width="320" height="180" decoding="async"/><span>${escapeHtml(c.guest)}</span>`)).join('')
+      `<img src="/thumb/${c.youtubeId}.jpg" alt="" width="320" height="180" decoding="async"/><span>${escapeHtml(c.guest)}</span>`
+      + (c.credential ? `<span class="reel-credential">${escapeHtml(c.credential)}</span>` : ''))).join('')
     + '</div></section>';
 }
 

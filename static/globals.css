@@ -136,6 +136,16 @@ a {
   text-decoration: none;
 }
 
+.reels-row span {
+  display: block;
+}
+
+/* The guest's credential under the name, as on the latest episode's card. */
+.reels-row .reel-credential {
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
 .reels-row img {
   display: block;
   width: 100%;
