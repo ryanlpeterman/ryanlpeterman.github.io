@@ -58,7 +58,7 @@ repository's Settings → Pages.
 - `site:trending` in KV (written daily by podcast-production's `site-trending` job): the episodes
   gaining the most views per platform. `worker/render.js` shows a visitor four of them, the newest
   always included: their platform's (ig, fb, th, x, tt), or `general` for LinkedIn and everyone
-  else. Visitors from YouTube get About me, the three rows, the posts and the search instead.
+  else. Visitors from YouTube get About me, the three rows (the search inside the podcast's) and the posts instead.
 - `worker/data.js` — the latest episode and the search's new episodes from KV `site:data`
   (published by the Studio), cached a minute; the scheduled next episode's
   card takes over at its go-live time

@@ -135,14 +135,18 @@
     if (first && !phone) first.click(); else input.blur();
   });
   // A phone's keyboard covers half the screen: while the box is in use there,
-  // it is the top of the page (globals.css .finder-open), so results show above
+  // it is the top of the page (globals.css .finder-open, .tile-open), so results show above
   // the keyboard. The rows below stay under it until something is typed.
   var phone = matchMedia('(pointer: coarse)').matches;
+  // In the podcast's tile (YouTube's visitors) the box is further down: what is
+  // above the tile goes too, and the page returns to where it was afterwards.
+  var tile = box.classList.contains('finder-tile'), page = tile ? box.parentNode.parentNode : box.parentNode, name = tile ? 'tile-open' : 'finder-open', from = 0;
   var place = function () {
     var open = phone && (document.activeElement === input || Boolean(input.value.trim()));
-    if (box.parentNode.classList.contains('finder-open') === open) return;
-    box.parentNode.classList.toggle('finder-open', open);
-    if (open) scrollTo(0, 0);
+    if (page.classList.contains(name) === open) return;
+    if (open) from = scrollY;
+    page.classList.toggle(name, open);
+    if (open) scrollTo(0, 0); else if (tile) scrollTo(0, from);
   };
   input.addEventListener('focus', place);
   // Later, so a tap on the clear button or a result lands before the page moves.
@@ -151,6 +155,6 @@
   var asked = new URLSearchParams(location.search).get('q');
   if (asked && !input.value) input.value = asked.slice(0, 80);
   draw(); place();
-  // Not where it is out of sight (YouTube's visitors have it last): a space there should scroll.
-  if (matchMedia('(pointer: fine)').matches && input.getBoundingClientRect().bottom < innerHeight) input.focus({ preventScroll: true });
+  // Not in the tile: those visitors came to read, and a space should scroll.
+  if (matchMedia('(pointer: fine)').matches && !tile) input.focus({ preventScroll: true });
 })(typeof globalThis === 'undefined' ? window : globalThis);

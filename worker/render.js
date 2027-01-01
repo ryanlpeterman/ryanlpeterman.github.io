@@ -57,7 +57,8 @@ function socialRow(view) {
   return `<div class="social-row">${links}</div>`;
 }
 
-function rows(view, latest) {
+// `search`: the episode search, as the last part of the podcast's tile.
+function rows(view, latest, search = '') {
   const html = ROWS.map((row, i) => {
     const icons = row.platforms.map((p) => ext(
       outHref(p.key, view),
@@ -69,7 +70,8 @@ function rows(view, latest) {
       + `<span class="link-body"><span class="link-title">${escapeHtml(row.title)}</span><span class="link-sub">${escapeHtml(row.sub)}</span></span>`
       + `<span class="platform-icons">${icons}</span>`
       + '</div>'
-      + (i === 0 && latest ? card(latest, view) : '');
+      + (i === 0 && latest ? card(latest, view) : '')
+      + (i === 0 ? search : '');
   }).join('');
   return `<div class="links">${html}</div>`;
 }
@@ -137,7 +139,8 @@ function trendingRow(view, { latest, episodes, trending }) {
 }
 
 // From YouTube people come to read about Ryan and what he makes (Ryan,
-// 2027-01-01): About me, his three things, his posts, and the search last.
+// 2027-01-01): About me, his three things with the search in the podcast's
+// tile, his posts.
 const aboutFirst = (view) => view.platform === 'yt';
 
 // The page in two pieces, so the first can be on its way while the site's data
@@ -156,7 +159,7 @@ export function pageTop({ view }) {
 export function pageRest({ view, ...site }) {
   const row = aboutFirst(view) ? '' : trendingRow(view, site);
   return (aboutFirst(view)
-    ? rows(view, site.latest) + posts(view) + finder(view)
+    ? rows(view, site.latest, finder(view, { tile: true })) + posts(view)
     : row + finder(view) + rows(view, row ? null : site.latest) + about(view) + posts(view))
     + '</main>'
     + `<script data-view="${escapeHtml(view.viewId)}">${SEEN_CLIENT}</script>`

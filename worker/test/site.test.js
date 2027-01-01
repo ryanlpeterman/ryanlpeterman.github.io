@@ -332,9 +332,9 @@ test('the trending row: the platform\'s own four, the newest always among them, 
   }
 });
 
-test('from YouTube: About me, the three things with the latest episode, the posts, the search last; no row', async () => {
+test('from YouTube: About me, the three things with the latest episode, the search in the podcast\'s tile, the posts; no row', async () => {
   const html = await pageFor('?s=yt');
-  assert.ok(order(html, 'class="profile-bio"', '>About me<', 'class="links"', 'class="episode-card"', '>Posts<', 'id="finder"') && !html.includes('class="reels"'));
+  assert.ok(order(html, 'class="profile-bio"', '>About me<', 'class="links"', 'class="episode-card"', 'id="finder"', '>Compose<', '>Posts<') && !html.includes('class="reels"'));
   const plain = await pageFor('?s=li');
   const links = (h) => [...h.matchAll(/\/out\/([a-z0-9-]+)\?/g)].map((m) => m[1]).filter((k) => !k.startsWith('reel-')).sort();
   assert.deepEqual(links(html).filter((k) => !k.startsWith('ep-')), links(plain).filter((k) => !k.startsWith('ep-')), 'nothing lost');

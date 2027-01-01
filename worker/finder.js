@@ -3,7 +3,8 @@
 // the thumbnails.
 // The catalog is catalog.js plus the episodes released since, which come with
 // the page's data (worker/data.js loadSite `episodes`).
-//   finder(view)                    the section as HTML
+//   finder(view, { tile })          the section as HTML; `tile`: the last part of the
+//                                   podcast's tile, its label inside the field
 //   finderScripts(episodes)         its catalog and script
 //   episodeOut(key, episodes, url)  the address behind
 //     /out/ep-<episode>-<yt|sp|ap>, or undefined; those clicks are logged like
@@ -57,14 +58,15 @@ const BODY = '<form role="search" action="/">'
   + '<span class="finder-field"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.8-3.8"></path></svg>'
   + '<input id="finder-input" name="q" type="search" maxlength="80" placeholder="Guest Name, Turing Award, OpenAI…" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/></span>'
   + '</form><ul id="finder-results" class="finder-results" aria-live="polite"></ul></section>';
+const TILE_BODY = BODY.replace(/placeholder="[^"]*"/, 'placeholder="Search every episode"');
 const HEAD = icon('yt', '#ff0000', ICONS.youtube) + icon('sp', '#1db954', ICONS.spotify) + icon('ap', '#a970ff', ICONS.apple)
   + '<script type="application/json" id="finder-data">';
 const TAIL = `</script><script>${FINDER_CLIENT}</script>`;
 const NO_EPISODES = [];
 
-export function finder(view) {
+export function finder(view, { tile = false } = {}) {
   const tail = `?v=${encodeURIComponent(view.viewId)}&amp;s=${encodeURIComponent(view.platform)}`;
-  return `<section id="finder" class="finder" aria-label="Find an episode" data-tail="${tail}">${BODY}`;
+  return `<section id="finder" class="finder${tile ? ' finder-tile' : ''}" aria-label="Find an episode" data-tail="${tail}">${tile ? TILE_BODY : BODY}`;
 }
 
 // The catalog and the script, for the end of the page: nothing to see waits for them.
