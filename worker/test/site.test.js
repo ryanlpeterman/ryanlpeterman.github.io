@@ -155,11 +155,12 @@ test('the top of the page is sent before the site\'s data is there', async () =>
   forgetSiteData();
   let answer;
   const { env } = fakeEnv();
-  env.LINKS.get = () => new Promise((resolve) => { answer = () => resolve(SITE_DATA); });
+  // The trending lists never answer: the page goes out without them.
+  env.LINKS.get = (key) => new Promise((resolve) => { if (key === 'site:data') answer = () => resolve(SITE_DATA); });
   const response = await worker.fetch(new Request('https://www.ryanlpeterman.dev/', { headers: { 'user-agent': SAFARI } }), env, { waitUntil() {} });
   const reader = response.body.getReader(), decode = (r) => new TextDecoder().decode(r.value);
   const top = decode(await reader.read());
-  assert.ok(top.includes('Search every episode') && !top.includes('class="links"'));
+  assert.ok(top.includes('class="profile-bio"') && !top.includes('id="finder"') && !top.includes('class="links"'));
   answer();
   assert.ok(decode(await reader.read()).includes('class="episode-card"'));
   assert.equal((await reader.read()).done, true);
@@ -304,23 +305,46 @@ test('a request sent before the connection was ready is marked in its row, any o
   assert.equal(rowObject(rows[6]).data, null);
 });
 
-test('the episodes Instagram is watching: for its visitors only, in place of the latest card', async () => {
-  const body = async (reels, query) => {
-    forgetSiteData();
-    const { env } = fakeEnv({ kv: { 'site:data': { ...SITE_DATA, reels } } });
-    return (await call(env, `https://www.ryanlpeterman.dev/${query}`, { headers: { 'user-agent': SAFARI } })).text();
-  };
-  const same = (html) => html.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'ID');
-  const row = await body(['e080', 'e079', 'e071', 'e075', 'e076'], '?s=ig');
-  assert.deepEqual([...row.matchAll(/\/out\/reel-(e\d{3})\?v=[0-9a-f-]+&amp;s=ig/g)].map((m) => m[1]), ['e080', 'e079', 'e071', 'e075']);
-  assert.ok(row.indexOf('class="reels"') < row.indexOf('id="finder"'));
-  assert.ok(!row.includes('class="episode-card"'), 'the newest is in the row');
-  const elsewhere = await body(['e080', 'e079'], '?s=yt');
-  assert.ok(!elsewhere.includes('class="reels"') && elsewhere.includes('class="episode-card"'));
-  // Nothing to show, one left, or nonsense: the page as it was.
-  const before = same(await body(undefined, '?s=ig'));
-  for (const reels of [[], ['e080'], ['e999', 'e080'], 'e080', [1, null, '<b>']]) assert.equal(same(await body(reels, '?s=ig')), before);
+const SOON = new Date(Date.now() - 3600000).toISOString();
+const TRENDING = { generated: SOON, general: ['e075', 'e071', 'e044', 'e072', 'e076'], ig: ['e080', 'e079', 'e071', 'e075', 'e076'], x: ['e071', 'e075', 'e044', 'e072', 'e079'], yt: ['e044', 'e071', 'e075'] };
+const pageFor = async (query, trending = TRENDING) => {
   forgetSiteData();
+  const { env } = fakeEnv({ kv: { 'site:data': SITE_DATA, 'site:trending': trending } });
+  const html = await (await call(env, `https://www.ryanlpeterman.dev/${query}`, { headers: { 'user-agent': SAFARI } })).text();
+  forgetSiteData();
+  return html;
+};
+const reelsOf = (html) => [...html.matchAll(/\/out\/reel-(e\d{3})\?/g)].map((m) => m[1]);
+const order = (html, ...marks) => marks.map((m) => { const i = html.indexOf(m); assert.ok(i > 0, m); return i; }).every((at, i, all) => !i || at > all[i - 1]);
+
+test('the trending row: the platform\'s own four, the newest always among them, in place of the latest card', async () => {
+  const ig = await pageFor('?s=ig');
+  assert.deepEqual(reelsOf(ig), ['e080', 'e079', 'e071', 'e075']);
+  assert.ok(ig.includes('>Full episodes from my reels<') && !ig.includes('class="episode-card"'));
+  assert.ok(order(ig, 'class="reels"', 'id="finder"', 'class="links"', '>About me<'));
+  // The newest (E079) is fifth on X, so it takes the last place; a new release nobody has ranked yet comes first.
+  assert.deepEqual(reelsOf(await pageFor('?s=x')), ['e071', 'e075', 'e044', 'e079']);
+  // LinkedIn, no platform at all, and a platform without a list: what is watched everywhere.
+  for (const query of ['?s=li', '', '?s=bs', '?s=tt']) {
+    const html = await pageFor(query);
+    assert.deepEqual(reelsOf(html), ['e079', 'e075', 'e071', 'e044'], query);
+    assert.ok(html.includes('>Popular episodes right now<'), query);
+  }
+});
+
+test('from YouTube: About me, the three things with the latest episode, the posts, the search last; no row', async () => {
+  const html = await pageFor('?s=yt');
+  assert.ok(order(html, 'class="profile-bio"', '>About me<', 'class="links"', 'class="episode-card"', '>Posts<', 'id="finder"') && !html.includes('class="reels"'));
+  const plain = await pageFor('?s=li');
+  const links = (h) => [...h.matchAll(/\/out\/([a-z0-9-]+)\?/g)].map((m) => m[1]).filter((k) => !k.startsWith('reel-')).sort();
+  assert.deepEqual(links(html).filter((k) => !k.startsWith('ep-')), links(plain).filter((k) => !k.startsWith('ep-')), 'nothing lost');
+});
+
+test('no lists, old ones, too few or nonsense: the page with the latest episode\'s card', async () => {
+  const same = (html) => html.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'ID');
+  const before = same(await pageFor('?s=ig', null));
+  assert.ok(before.includes('class="episode-card"') && !before.includes('class="reels"'));
+  for (const lists of ['{not json', 'e080', { ...TRENDING, generated: '2026-01-01T00:00:00Z' }, { ...TRENDING, generated: null }, { generated: SOON, ig: TRENDING.ig }, { generated: SOON, general: ['e080'] }, { generated: SOON, general: [1, null, '<b>', 'e999'] }]) assert.equal(same(await pageFor('?s=ig', lists)), before, JSON.stringify(lists));
 });
 
 test('/out/reel-<episode>: YouTube, logged under its own name', async () => {
@@ -510,7 +534,7 @@ test('a slow read that fails does not put older cards back over a newer read', a
   const { env } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
   assert.equal((await loadLatest(env, 0)).guest, LATEST.guest);
   let fail;
-  env.LINKS.get = () => new Promise((_, reject) => { fail = reject; });
+  env.LINKS.get = (key) => new Promise((_, reject) => { if (key === 'site:data') fail = reject; });
   const slow = loadLatest(env, 60_000);
   env.LINKS.get = async () => ({ latest: { ...LATEST, guest: 'Newer Guest' } });
   assert.equal((await loadLatest(env, 60_001)).guest, 'Newer Guest');

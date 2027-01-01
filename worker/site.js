@@ -114,7 +114,9 @@ export const ABOUT = [
   [
     'Started a podcast and ',
     { key: 'about-quit', url: QUIT_POST, text: 'quit my job' },
-    ' to work on it full time.'
+    ' to work on it full time. I interview technical people about their career or whatever else I think might be interesting for people. I am not the focus of the show both figuratively and ',
+    { key: 'about-focus', url: 'https://www.youtube.com/watch?v=sMllOlxVgD0', text: 'sometimes literally (see comments)' },
+    '.'
   ],
   [
     'I\'m also ',

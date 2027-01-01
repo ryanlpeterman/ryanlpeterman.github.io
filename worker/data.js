@@ -11,11 +11,17 @@
 // anything at that moment. `episodes` are the older ones released since the
 // search's built-in list was written (worker/catalog.js); each card may carry
 // `topics`, what the episode is about, for the search alone.
-// `reels`: ["e081", …], the episodes Instagram is watching now, most watched
-// first; the page shows them to visitors from Instagram (worker/render.js).
+// Beside it `site:trending`, written daily by the Studio (podcast-production
+// links/lib/trending.mts), the preview's too: { "generated", "general":
+// ["e081", …], "ig": […], "fb": […], … }, the episodes gaining the most views
+// on each platform, most first. worker/render.js shows a visitor the ones of
+// the platform they came from.
 // Read at most once a minute per isolate. Missing or malformed data means a
 // page without the card, never an error.
 export const MEMORY_MS = 60_000;
+import { PLATFORMS } from './platform.js';
+
+export const TRENDING_KEY = 'site:trending';
 const CODE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 const THUMBNAIL = /^https:\/\/i\.ytimg\.com\/vi\/[A-Za-z0-9_-]{11}\/[a-z0-9_]+\.(jpg|webp)$/;
@@ -68,10 +74,14 @@ export function checkEpisodes(data) {
   return list.map(checkCard).filter((card) => card && EPISODE.test(card.episode));
 }
 
-// Episode keys as the search writes them, each once, four at most.
-export function checkReels(data) {
-  const list = data && typeof data === 'object' && Array.isArray(data.reels) ? data.reels : [];
-  return [...new Set(list.filter((key) => typeof key === 'string' && /^e\d{3}$/.test(key)))].slice(0, 4);
+// The lists by platform, or null: none, not readable, or not confirmed by
+// anybody for two weeks (a day's delay costs nothing, so neither does a week's).
+const TRENDING_MS = 14 * 86400000, TRENDING_WAIT_MS = 500;
+export function checkTrending(data, now) {
+  if (!data || typeof data !== 'object' || !(now - Date.parse(data.generated) < TRENDING_MS)) return null;
+  const keys = (list) => (Array.isArray(list) ? [...new Set(list.filter((key) => typeof key === 'string' && /^e\d{3}$/.test(key)))] : []);
+  const lists = Object.fromEntries(['general', ...PLATFORMS].map((name) => [name, keys(data[name])]).filter(([, list]) => list.length));
+  return lists.general ? lists : null;
 }
 
 // The scheduled episode's card and when it goes live, or null.
@@ -89,20 +99,27 @@ export function checkNext(data) {
 export async function loadSite(env, now = Date.now()) {
   const key = siteDataKey(env);
   if (!memory || memory.key !== key || now - memory.at >= MEMORY_MS) {
-    let latest = null, next = null, episodes = [], reels = [];
+    let latest = null, next = null, episodes = [];
+    // Both at once. The lists are an extra: half a second late, or not there,
+    // and the page goes out with the ones read last, or none.
+    const card = env.LINKS.get(key, { type: 'json', cacheTtl: 60 }).then((data) => ({ data }), (error) => ({ error }));
+    const trending = await Promise.race([
+      env.LINKS.get(TRENDING_KEY, { type: 'json', cacheTtl: 60 }).then((data) => checkTrending(data, now)),
+      new Promise((_, reject) => { setTimeout(reject, TRENDING_WAIT_MS); })
+    ]).catch(() => (memory && memory.key === key ? memory.trending : null));
     try {
-      const data = await env.LINKS.get(key, { type: 'json', cacheTtl: 60 });
+      const { data, error } = await card;
+      if (error) throw error;
       latest = checkLatest(data);
       next = checkNext(data);
       episodes = checkEpisodes(data);
-      reels = checkReels(data);
     } catch (error) {
       console.error('site data unreadable:', error && error.message);
       // KV not answering (a SyntaxError is KV answering with a value that is
       // not JSON): the cards read last stay up.
-      if (memory && memory.key === key && !(error && error.name === 'SyntaxError')) ({ latest, next, episodes, reels } = memory);
+      if (memory && memory.key === key && !(error && error.name === 'SyntaxError')) ({ latest, next, episodes } = memory);
     }
-    memory = { key, at: now, latest, next, episodes, reels, shown: null };
+    memory = { key, at: now, latest, next, episodes, trending, shown: null };
   }
   const live = Boolean(memory.next && now >= memory.next.liveAt);
   if (!memory.shown || memory.shown.live !== live) {
@@ -111,7 +128,7 @@ export async function loadSite(env, now = Date.now()) {
       if (card && EPISODE.test(card.episode) && !byEpisode.has(card.episode)) byEpisode.set(card.episode, card);
     }
     const episodes = [...byEpisode.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.episode.localeCompare(a.episode));
-    memory.shown = { live, latest: live ? memory.next.card : memory.latest, episodes, reels: memory.reels };
+    memory.shown = { live, latest: live ? memory.next.card : memory.latest, episodes, trending: memory.trending };
   }
   return memory.shown;
 }

@@ -116,22 +116,32 @@ function card(latest, view) {
     + '</section>';
 }
 
-// Instagram never says which reel someone came from, so its visitors get the
-// episodes most watched there now, in place of the latest episode's card (it is
-// one of them). Two or more, or the page is the one everyone else gets.
-const fromInstagram = (view) => view.platform === 'ig';
-function reelRow(view, reels, episodes) {
-  const cards = fromInstagram(view) ? reels.map((key) => episodeCard(key, episodes)).filter(Boolean) : [];
-  if (cards.length < 2) return '';
-  return '<section class="reels" aria-labelledby="reels-label"><h2 id="reels-label" class="reels-label">Full episodes from my reels</h2><div class="reels-row">'
+// What a visitor most likely came for. A platform never says which clip they
+// saw, so its visitors get the newest episode and the three most watched there
+// now, in place of the latest episode's card. LinkedIn, where no clips go, and
+// those who do not say where they came from get what is watched everywhere.
+const HEADINGS = { ig: 'Full episodes from my reels', fb: 'Full episodes from my reels', th: 'Full episodes from my clips', tt: 'Full episodes from my clips', x: 'Full episodes from my clips' };
+const SHOWN = 4;
+function trendingRow(view, { latest, episodes, trending }) {
+  if (!trending) return '';
+  const newest = latest && latest.episode ? latest.episode.toLowerCase() : null;
+  const own = HEADINGS[view.platform] && trending[view.platform];
+  const cards = (own || trending.general).filter((key) => key !== newest).map((key) => episodeCard(key, episodes)).filter(Boolean).slice(0, SHOWN - (newest ? 1 : 0));
+  const first = newest && episodeCard(newest, episodes);
+  if (first) cards.splice(Math.max(0, Math.min((own || trending.general).indexOf(newest), cards.length)), 0, first);
+  if (cards.length < SHOWN) return '';
+  return `<section class="reels" aria-labelledby="reels-label"><h2 id="reels-label" class="reels-label">${own ? HEADINGS[view.platform] : 'Popular episodes right now'}</h2><div class="reels-row">`
     + cards.map((c) => ext(outHref(`reel-${c.key}`, view), '',
       `<img src="/thumb/${c.youtubeId}.jpg" alt="" width="320" height="180" decoding="async"/><span>${escapeHtml(c.guest)}</span>`)).join('')
     + '</div></section>';
 }
 
+// From YouTube people come to read about Ryan and what he makes (Ryan,
+// 2027-01-01): About me, his three things, his posts, and the search last.
+const aboutFirst = (view) => view.platform === 'yt';
+
 // The page in two pieces, so the first can be on its way while the site's data
-// is read: everything above the podcast's row (for Instagram's visitors, above
-// their episodes), then the rest. The scripts come
+// is read: everything above the episodes, then the rest. The scripts come
 // last, after all there is to see.
 // view: { viewId, platform }; latest: checked site data's latest, or null.
 export function pageTop({ view }) {
@@ -140,18 +150,17 @@ export function pageTop({ view }) {
     + `<h1 class="profile-name">${escapeHtml(PROFILE.name)}</h1>`
     + `<p class="profile-bio">${PROFILE.bio.map(escapeHtml).join('<br/>')}</p>`
     + socialRow(view)
-    + (fromInstagram(view) ? '' : finder(view));
+    + (aboutFirst(view) ? about(view) : '');
 }
 
-export function pageRest({ view, latest, episodes, reels = [] }) {
-  const row = reelRow(view, reels, episodes);
-  return (fromInstagram(view) ? row + finder(view) : '')
-    + rows(view, row ? null : latest)
-    + about(view)
-    + posts(view)
+export function pageRest({ view, ...site }) {
+  const row = aboutFirst(view) ? '' : trendingRow(view, site);
+  return (aboutFirst(view)
+    ? rows(view, site.latest) + posts(view) + finder(view)
+    : row + finder(view) + rows(view, row ? null : site.latest) + about(view) + posts(view))
     + '</main>'
     + `<script data-view="${escapeHtml(view.viewId)}">${SEEN_CLIENT}</script>`
-    + finderScripts(episodes)
+    + finderScripts(site.episodes)
     + '</body></html>';
 }
 

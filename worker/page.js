@@ -84,7 +84,7 @@ export function outKeyFromPath(pathname) {
 }
 
 async function episodeTarget(env, key) {
-  // reel-<episode>: the row for Instagram's visitors, a name of its own in the log.
+  // reel-<episode>: the row of trending episodes, a name of its own in the log.
   const reel = /^reel-(e\d{3})$/.exec(key);
   if (!reel && !key.startsWith('ep-')) return undefined;
   const { episodes } = await loadSite(env);
