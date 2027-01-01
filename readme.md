@@ -110,3 +110,8 @@ at 1.0 s (1.8 s and 2.8 s before). What keeps it there:
   character needs them. `client/name.woff2` is Instrument Serif Italic with the
   letters of "Ryan Peterman" only: **another name needs a new file** (a test says so).
 - Tried, no gain: the search's list in a file of its own; stronger compression.
+- Cloudflare's 0-RTT is on for the domain (Speed > Settings, "0-RTT Connection
+  Resumption"): a returning browser asks for the page while it reconnects, which saves
+  one trip to the server. Seen working in Chrome, Instagram's tags included; not seen in
+  iPhone Safari. Copies of such a request get through, so a GET here must never do more
+  than answer and log, and its row in `events` has `early: 1` in `data`.

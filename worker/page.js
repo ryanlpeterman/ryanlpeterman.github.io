@@ -74,7 +74,7 @@ export async function handlePage(request, env, ctx) {
     ref_host: refHost(referer),
     data: JSON.stringify({ design: DESIGN, inapp: inApp(userAgent) ? 1 : 0, ...tags }),
     ...where
-  })));
+  }, request)));
   return response;
 }
 
@@ -107,7 +107,7 @@ export async function handleOut(request, env, ctx) {
     view_id: VIEW_ID.test(v) ? v : null,
     ref_host: refHost(request.headers.get('referer') || ''),
     ...where
-  }));
+  }, request));
   return new Response(null, { status: 302, headers: { location: target || '/', 'cache-control': 'no-store' } });
 }
 
@@ -132,7 +132,7 @@ export function handleNamed(request, env, ctx) {
     platform: platformOf({ path: '/', s: url.searchParams.get('s') || '', referer, userAgent }),
     ref_host: refHost(referer),
     ...where
-  }));
+  }, request));
   if (target.image && isPreviewer(request)) return cardResponse({ self: `https://www.ryanlpeterman.dev/${name}`, site: PROFILE.name, ...target });
   return new Response(null, { status: 302, headers: { location: target.url, 'cache-control': 'no-store' } });
 }

@@ -292,6 +292,18 @@ test('/out/<key>: 302 to the page link, no-store, logged as a click joined to it
   }
 });
 
+test('a request sent before the connection was ready is marked in its row, any other is not', async () => {
+  const { env, rows } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
+  const paths = ['/', '/out/pod-row?v=abc12345&s=ig', '/newsletter', '/go/peterman-tiktok', '/go/nothing-here'];
+  for (const headers of [{ 'early-data': '1' }, {}]) {
+    for (const path of paths) await call(env, `https://www.ryanlpeterman.dev${path}`, { headers: { 'user-agent': SAFARI, ...headers } });
+  }
+  const data = rows.map((r) => JSON.parse(rowObject(r).data || '{}'));
+  assert.deepEqual(data.map((d) => d.early), [1, 1, 1, 1, 1, ...Array(5).fill(undefined)]);
+  assert.ok(data[0].design, 'what a view already said stays');
+  assert.equal(rowObject(rows[6]).data, null);
+});
+
 test('/newsletter: 302 to the newsletter on either host, logged as a link, never as a page click', async () => {
   const { env, rows } = fakeEnv();
   for (const url of ['https://ryanlpeterman.dev/newsletter', 'https://www.ryanlpeterman.dev/newsletter', 'https://ryanlpeterman.dev/Newsletter/', 'https://ryanlpeterman.dev/newsletter?utm_source=x']) {

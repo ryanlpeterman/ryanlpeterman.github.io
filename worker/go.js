@@ -123,7 +123,7 @@ export async function handleGo(request, env, ctx) {
       kind: 'link', path: url.pathname, code: profile.name, dest: profile.dest,
       platform: profile.platform || platformOf({ path: '/', referer, userAgent }),
       country: (request.cf && request.cf.country) || null, device: deviceOf(userAgent), ref_host: refHost(referer), bot: botClassOf(request)
-    }));
+    }, request));
     return redirect(profile.url);
   }
   let record = null;
@@ -150,7 +150,7 @@ export async function handleGo(request, env, ctx) {
     device: deviceOf(userAgent),
     ref_host: refHost(referer),
     bot: botClassOf(request)
-  }));
+  }, request));
   if (record && isPreviewer(request)) {
     let og = null;
     try { og = await lookupOg(env, record.episode); } catch (error) { console.error('og lookup failed:', error && error.message); }

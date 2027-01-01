@@ -43,6 +43,6 @@ export async function handleSeen(request, env, ctx) {
     // A browser driven by software says so itself.
     bot: botClassOf(request) || seen.auto,
     data: JSON.stringify(seen.data)
-  }));
+  }, request));
   return done(204);
 }
