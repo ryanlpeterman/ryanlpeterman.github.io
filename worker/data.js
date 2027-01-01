@@ -11,6 +11,8 @@
 // anything at that moment. `episodes` are the older ones released since the
 // search's built-in list was written (worker/catalog.js); each card may carry
 // `topics`, what the episode is about, for the search alone.
+// `reels`: ["e081", …], the episodes Instagram is watching now, most watched
+// first; the page shows them to visitors from Instagram (worker/render.js).
 // Read at most once a minute per isolate. Missing or malformed data means a
 // page without the card, never an error.
 export const MEMORY_MS = 60_000;
@@ -66,6 +68,12 @@ export function checkEpisodes(data) {
   return list.map(checkCard).filter((card) => card && EPISODE.test(card.episode));
 }
 
+// Episode keys as the search writes them, each once, four at most.
+export function checkReels(data) {
+  const list = data && typeof data === 'object' && Array.isArray(data.reels) ? data.reels : [];
+  return [...new Set(list.filter((key) => typeof key === 'string' && /^e\d{3}$/.test(key)))].slice(0, 4);
+}
+
 // The scheduled episode's card and when it goes live, or null.
 export function checkNext(data) {
   const next = data && typeof data === 'object' ? data.next : null;
@@ -81,19 +89,20 @@ export function checkNext(data) {
 export async function loadSite(env, now = Date.now()) {
   const key = siteDataKey(env);
   if (!memory || memory.key !== key || now - memory.at >= MEMORY_MS) {
-    let latest = null, next = null, episodes = [];
+    let latest = null, next = null, episodes = [], reels = [];
     try {
       const data = await env.LINKS.get(key, { type: 'json', cacheTtl: 60 });
       latest = checkLatest(data);
       next = checkNext(data);
       episodes = checkEpisodes(data);
+      reels = checkReels(data);
     } catch (error) {
       console.error('site data unreadable:', error && error.message);
       // KV not answering (a SyntaxError is KV answering with a value that is
       // not JSON): the cards read last stay up.
-      if (memory && memory.key === key && !(error && error.name === 'SyntaxError')) ({ latest, next, episodes } = memory);
+      if (memory && memory.key === key && !(error && error.name === 'SyntaxError')) ({ latest, next, episodes, reels } = memory);
     }
-    memory = { key, at: now, latest, next, episodes, shown: null };
+    memory = { key, at: now, latest, next, episodes, reels, shown: null };
   }
   const live = Boolean(memory.next && now >= memory.next.liveAt);
   if (!memory.shown || memory.shown.live !== live) {
@@ -102,7 +111,7 @@ export async function loadSite(env, now = Date.now()) {
       if (card && EPISODE.test(card.episode) && !byEpisode.has(card.episode)) byEpisode.set(card.episode, card);
     }
     const episodes = [...byEpisode.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)) || b.episode.localeCompare(a.episode));
-    memory.shown = { live, latest: live ? memory.next.card : memory.latest, episodes };
+    memory.shown = { live, latest: live ? memory.next.card : memory.latest, episodes, reels: memory.reels };
   }
   return memory.shown;
 }

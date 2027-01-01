@@ -110,6 +110,57 @@ a {
 }
 
 /* ------------------------------------------------------------------ */
+/* Episodes for visitors from Instagram                                */
+/* ------------------------------------------------------------------ */
+
+.reels {
+  margin-top: 24px;
+}
+
+.reels-label {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.reels-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.reels-row a {
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.reels-row img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 4px;
+  object-fit: cover;
+  background: var(--surface-hover);
+  border-radius: 8px;
+}
+
+@media (hover: hover) {
+  .reels-row a:hover {
+    color: var(--accent);
+  }
+}
+
+@media (max-width: 480px) {
+  .reels-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 8px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Episode search                                                      */
 /* ------------------------------------------------------------------ */
 

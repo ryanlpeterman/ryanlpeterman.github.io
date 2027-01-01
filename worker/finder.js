@@ -32,6 +32,14 @@ export async function episodeOut(key, episodes = [], url = async () => null) {
   return e[7] ? `${APPLE_SHOW}?i=${e[7]}` : APPLE_SHOW;
 }
 
+// The guest and video behind an episode's key, or null.
+export function episodeCard(key, episodes = []) {
+  const e = BY_EPISODE.get(key);
+  if (e) return { key, guest: e[1], youtubeId: e[5] };
+  const card = episodes.find((c) => c.episode.toLowerCase() === key);
+  return card ? { key, guest: card.guest, youtubeId: card.youtubeId } : null;
+}
+
 // Only what the browser needs: the links are looked up here.
 const LISTED = EPISODES.map(([ep, guest, credential, title, date, yt, , , words]) => [ep, guest, credential, title, date, yt, 0, 0, words]);
 let data = null; // { episodes, json }: rewritten only when the episodes change

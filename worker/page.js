@@ -84,9 +84,11 @@ export function outKeyFromPath(pathname) {
 }
 
 async function episodeTarget(env, key) {
-  if (!key.startsWith('ep-')) return undefined;
+  // reel-<episode>: the row for Instagram's visitors, a name of its own in the log.
+  const reel = /^reel-(e\d{3})$/.exec(key);
+  if (!reel && !key.startsWith('ep-')) return undefined;
   const { episodes } = await loadSite(env);
-  return episodeOut(key, episodes, async (code) => {
+  return episodeOut(reel ? `ep-${reel[1]}-yt` : key, episodes, async (code) => {
     try { return ((await lookup(env, code)) || {}).url || null; } catch { return null; }
   });
 }

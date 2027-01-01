@@ -304,6 +304,32 @@ test('a request sent before the connection was ready is marked in its row, any o
   assert.equal(rowObject(rows[6]).data, null);
 });
 
+test('the episodes Instagram is watching: for its visitors only, in place of the latest card', async () => {
+  const body = async (reels, query) => {
+    forgetSiteData();
+    const { env } = fakeEnv({ kv: { 'site:data': { ...SITE_DATA, reels } } });
+    return (await call(env, `https://www.ryanlpeterman.dev/${query}`, { headers: { 'user-agent': SAFARI } })).text();
+  };
+  const same = (html) => html.replace(/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'ID');
+  const row = await body(['e080', 'e079', 'e071', 'e075', 'e076'], '?s=ig');
+  assert.deepEqual([...row.matchAll(/\/out\/reel-(e\d{3})\?v=[0-9a-f-]+&amp;s=ig/g)].map((m) => m[1]), ['e080', 'e079', 'e071', 'e075']);
+  assert.ok(row.indexOf('class="reels"') < row.indexOf('id="finder"'));
+  assert.ok(!row.includes('class="episode-card"'), 'the newest is in the row');
+  const elsewhere = await body(['e080', 'e079'], '?s=yt');
+  assert.ok(!elsewhere.includes('class="reels"') && elsewhere.includes('class="episode-card"'));
+  // Nothing to show, one left, or nonsense: the page as it was.
+  const before = same(await body(undefined, '?s=ig'));
+  for (const reels of [[], ['e080'], ['e999', 'e080'], 'e080', [1, null, '<b>']]) assert.equal(same(await body(reels, '?s=ig')), before);
+  forgetSiteData();
+});
+
+test('/out/reel-<episode>: YouTube, logged under its own name', async () => {
+  const { env, rows } = fakeEnv({ kv: { 'site:data': SITE_DATA } });
+  const response = await call(env, 'https://www.ryanlpeterman.dev/out/reel-e080?v=abc12345&s=ig', { headers: { 'user-agent': SAFARI } });
+  assert.equal(response.headers.get('location'), 'https://www.youtube.com/watch?v=F3NZJxrE3Fo');
+  assert.deepEqual([rowObject(rows[0]).code, rowObject(rows[0]).platform], ['site:reel-e080', 'ig']);
+});
+
 test('/newsletter: 302 to the newsletter on either host, logged as a link, never as a page click', async () => {
   const { env, rows } = fakeEnv();
   for (const url of ['https://ryanlpeterman.dev/newsletter', 'https://www.ryanlpeterman.dev/newsletter', 'https://ryanlpeterman.dev/Newsletter/', 'https://ryanlpeterman.dev/newsletter?utm_source=x']) {

@@ -5,7 +5,7 @@
 // the Worker: /out/<key> for the page's own links (worker/site.js), /go/<code>
 // for the latest episode, each carrying the view's id and platform so a click
 // joins its view.
-import { finder, finderScripts } from './finder.js';
+import { episodeCard, finder, finderScripts } from './finder.js';
 import { SEEN_CLIENT } from './seen-client.js';
 import { ICONS } from './icons.js';
 import { FILES, STYLES } from './styles.js';
@@ -116,8 +116,22 @@ function card(latest, view) {
     + '</section>';
 }
 
+// Instagram never says which reel someone came from, so its visitors get the
+// episodes most watched there now, in place of the latest episode's card (it is
+// one of them). Two or more, or the page is the one everyone else gets.
+const fromInstagram = (view) => view.platform === 'ig';
+function reelRow(view, reels, episodes) {
+  const cards = fromInstagram(view) ? reels.map((key) => episodeCard(key, episodes)).filter(Boolean) : [];
+  if (cards.length < 2) return '';
+  return '<section class="reels" aria-labelledby="reels-label"><h2 id="reels-label" class="reels-label">Full episodes from my reels</h2><div class="reels-row">'
+    + cards.map((c) => ext(outHref(`reel-${c.key}`, view), '',
+      `<img src="/thumb/${c.youtubeId}.jpg" alt="" width="320" height="180" decoding="async"/><span>${escapeHtml(c.guest)}</span>`)).join('')
+    + '</div></section>';
+}
+
 // The page in two pieces, so the first can be on its way while the site's data
-// is read: everything above the podcast's row, then the rest. The scripts come
+// is read: everything above the podcast's row (for Instagram's visitors, above
+// their episodes), then the rest. The scripts come
 // last, after all there is to see.
 // view: { viewId, platform }; latest: checked site data's latest, or null.
 export function pageTop({ view }) {
@@ -126,11 +140,13 @@ export function pageTop({ view }) {
     + `<h1 class="profile-name">${escapeHtml(PROFILE.name)}</h1>`
     + `<p class="profile-bio">${PROFILE.bio.map(escapeHtml).join('<br/>')}</p>`
     + socialRow(view)
-    + finder(view);
+    + (fromInstagram(view) ? '' : finder(view));
 }
 
-export function pageRest({ view, latest, episodes }) {
-  return rows(view, latest)
+export function pageRest({ view, latest, episodes, reels = [] }) {
+  const row = reelRow(view, reels, episodes);
+  return (fromInstagram(view) ? row + finder(view) : '')
+    + rows(view, row ? null : latest)
     + about(view)
     + posts(view)
     + '</main>'
