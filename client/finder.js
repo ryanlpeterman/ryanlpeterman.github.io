@@ -151,5 +151,6 @@
   var asked = new URLSearchParams(location.search).get('q');
   if (asked && !input.value) input.value = asked.slice(0, 80);
   draw(); place();
-  if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+  // Not where it is out of sight (YouTube's visitors have it last): a space there should scroll.
+  if (matchMedia('(pointer: fine)').matches && input.getBoundingClientRect().bottom < innerHeight) input.focus({ preventScroll: true });
 })(typeof globalThis === 'undefined' ? window : globalThis);
