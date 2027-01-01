@@ -127,21 +127,30 @@ a {
 .reels-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 16px;
 }
 
 .reels-row a {
   font-size: 14px;
   font-weight: 600;
+  line-height: 1.3;
   text-decoration: none;
 }
 
 .reels-row span {
   display: block;
+  text-wrap: balance;
 }
 
-/* The guest's credential under the name, as on the latest episode's card. */
+/* The guest's credential under the name: smaller than the name, two lines at most. */
 .reels-row .reel-credential {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-top: 4px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--text-tertiary);
 }
@@ -151,7 +160,7 @@ a {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
   object-fit: cover;
   background: var(--surface-hover);
   border-radius: 8px;
@@ -166,7 +175,7 @@ a {
 @media (max-width: 480px) {
   .reels-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 8px;
+    gap: 24px 16px;
   }
 }
 
