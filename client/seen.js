@@ -16,11 +16,13 @@
     scrolled = Math.max(scrolled, all ? Math.min(100, Math.round(100 * (scrollY + innerHeight) / all)) : 0);
   };
   var missed = function () { if (searched && input.value.trim().length > 2 && list && list.querySelector('.finder-none')) nomatch = 1; };
+  // From the tap to the first thing drawn, the connection included; 0 when the browser does not say.
+  var painted = function () { var p = performance.getEntriesByName ? performance.getEntriesByName('first-contentful-paint')[0] : null; return p ? Math.round(p.startTime) : 0; };
   var send = function (step) {
     if (sent >= 12) return;
     sent += 1;
     told = clicks;
-    navigator.sendBeacon('/seen', JSON.stringify({ v: view, step: step, n: sent, ms: time(), scroll: scrolled, searched: searched, nomatch: nomatch, clicks: clicks, left: left, back: back, auto: navigator.webdriver ? 1 : 0 }));
+    navigator.sendBeacon('/seen', JSON.stringify({ v: view, step: step, n: sent, ms: time(), paint: painted(), scroll: scrolled, searched: searched, nomatch: nomatch, clicks: clicks, left: left, back: back, auto: navigator.webdriver ? 1 : 0 }));
   };
   var show = function () {
     if (shownAt !== null) return;

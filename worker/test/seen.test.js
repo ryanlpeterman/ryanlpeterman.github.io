@@ -27,7 +27,7 @@ function browser({ hidden = false } = {}) {
   };
   const box = {
     document, navigator: { webdriver: false, sendBeacon: (url, body) => { assert.equal(url, '/seen'); sent.push(JSON.parse(body)); return true; } },
-    performance: { now: () => clock }, scrollY: 0, innerHeight: 800, addEventListener: add,
+    performance: { now: () => clock, getEntriesByName: () => (clock ? [{ startTime: 412.4 }] : []) }, scrollY: 0, innerHeight: 800, addEventListener: add,
     setTimeout: (fn) => timers.push(fn), clearTimeout: () => { timers.length = 0; }
   };
   vm.runInNewContext(SEEN_CLIENT, box);
@@ -49,7 +49,7 @@ test('a bounce: seen, then put away with the time it was looked at and how far i
   assert.equal(b.sent[0].step, 'open');
   b.wait(4000); b.scroll(600); b.scroll(0); b.wait(3000); b.away();
   assert.equal(b.sent.length, 2, 'hidden and pagehide together are one message');
-  assert.deepEqual(b.sent[1], { v: VIEW, step: 'away', n: 2, ms: 7000, scroll: 70, searched: 0, nomatch: 0, clicks: 0, left: 0, back: 0, auto: 0 });
+  assert.deepEqual(b.sent[1], { v: VIEW, step: 'away', n: 2, ms: 7000, paint: 412, scroll: 70, searched: 0, nomatch: 0, clicks: 0, left: 0, back: 0, auto: 0 });
 });
 
 test('a click that takes them away is `left`; one the page outlives is not; coming back is `back`, and time away is not counted', () => {
@@ -101,14 +101,14 @@ async function post(body, { headers = {}, method = 'POST', preview = false } = {
   await Promise.all(waits);
   return { status: response.status, rows };
 }
-const message = (extra = {}) => JSON.stringify({ v: VIEW, step: 'away', n: 2, ms: 7000.4, scroll: 70, searched: 1, nomatch: 0, clicks: 1, left: 1, back: 0, auto: 0, ...extra });
+const message = (extra = {}) => JSON.stringify({ v: VIEW, step: 'away', n: 2, ms: 7000.4, paint: 412, scroll: 70, searched: 1, nomatch: 0, clicks: 1, left: 1, back: 0, auto: 0, ...extra });
 
 test('/seen: one `page` row joined to its view, with only the fields it knows', async () => {
   const { status, rows } = await post(message({ typed: 'secret', ms: 7000.4 }));
   assert.equal(status, 204);
   assert.equal(rows.length, 1);
   assert.deepEqual([rows[0].kind, rows[0].view_id, rows[0].device, rows[0].bot], ['page', VIEW, 'ios', 0]);
-  assert.deepEqual(JSON.parse(rows[0].data), { step: 'away', n: 2, ms: 7000, scroll: 70, searched: 1, nomatch: 0, clicks: 1, left: 1, back: 0 });
+  assert.deepEqual(JSON.parse(rows[0].data), { step: 'away', n: 2, ms: 7000, paint: 412, scroll: 70, searched: 1, nomatch: 0, clicks: 1, left: 1, back: 0 });
   assert.deepEqual(readSeen(message({ ms: 1e12, scroll: -5, left: 'yes' })).data.ms, 86400000);
 });
 

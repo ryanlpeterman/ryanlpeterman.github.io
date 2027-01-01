@@ -21,7 +21,7 @@ export function readSeen(text) {
   return {
     viewId: m.v,
     auto: flag(m.auto),
-    data: { step: m.step, n: whole(m.n, 99), ms: whole(m.ms, DAY_MS), scroll: whole(m.scroll, 100), searched: flag(m.searched), nomatch: flag(m.nomatch), clicks: whole(m.clicks, 999), left: flag(m.left), back: flag(m.back) }
+    data: { step: m.step, n: whole(m.n, 99), ms: whole(m.ms, DAY_MS), paint: whole(m.paint, DAY_MS), scroll: whole(m.scroll, 100), searched: flag(m.searched), nomatch: flag(m.nomatch), clicks: whole(m.clicks, 999), left: flag(m.left), back: flag(m.back) }
   };
 }
 

@@ -66,11 +66,14 @@ repository's Settings → Pages.
   Ryan's LinkedIn Featured section, which takes no link to LinkedIn's own posts.
   People get a 302, link previewers a card with the title and `static/zuck.png`
 - `client/seen.js` — what happened on a page view: shown, searched, a search with
-  no match, how long it was on screen, how far it was scrolled, links clicked,
+  no match, how long it was on screen, how long it took to appear, how far it was scrolled, links clicked,
   whether the page went away after a click, and whether the visitor came back.
   `worker/seen.js` (`POST /seen`) logs each message as a `page` row joined to
   its view; the last one is the whole visit. What is typed is never sent. Read it
   with podcast-production's `npm run pp -- links page`
+- `worker/styles.js` — `static/globals.css` and the fonts as one string inside the
+  page, and the names of the files in `static/f/` (generated, `scripts/styles.mjs`)
+- `worker/thumb.js` — `/thumb/<video>.jpg`, the card's picture at 320 by 180
 - `worker/design.js` — a short name for the page as it looks now, logged with
   each view. The build makes it from the page and `globals.css`, so every
   redesign can be compared with the one before; a new episode does not change it
@@ -89,3 +92,21 @@ repository's Settings → Pages.
   `share.png` (1200×628, the picture a shared link to the page shows), `zuck.png`
   (1200×628, a screenshot of Zuck's Instagram post taken 2026-12-24), favicons, robots.txt, sitemap.xml
 - No cookies, no IP addresses, no user-agent strings are stored.
+
+## Speed
+
+Measured 2027-01-01 on a slow 4G line: the page appears at 0.7 s and is complete
+at 1.0 s (1.8 s and 2.8 s before). What keeps it there:
+
+- Nothing has to arrive before the page is drawn: styles and the name's font are in
+  the HTML, every other file is the page's own, and the scripts come last.
+- The top of the page is sent before the site's data is read (`worker/page.js`).
+- Files in `static/f/` are kept for a year (`static/_headers`): a changed file
+  needs a new name, the first 8 characters of its sha256.
+- The photo is `static/avatar.png` at 276 pixels (three times its size on the page):
+  `avifenc -q 70` and `cwebp -q 90`. The PNG stays for browsers without either.
+- Fonts, from Google's Latin files with fonttools: `text` is Schibsted Grotesk, weights
+  400 to 600, plain English characters; `latin` and `ext` are fetched only when a
+  character needs them. `client/name.woff2` is Instrument Serif Italic with the
+  letters of "Ryan Peterman" only: **another name needs a new file** (a test says so).
+- Tried, no gain: the search's list in a file of its own; stronger compression.

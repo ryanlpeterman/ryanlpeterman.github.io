@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import worker from '../index.js';
 import { checkLatest, checkNext, forgetSiteData, loadLatest } from '../data.js';
 import { renderPage, renderNotFound } from '../render.js';
+import { handleThumb } from '../thumb.js';
 import { OUT } from '../site.js';
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
@@ -38,6 +39,7 @@ const headOf = (html) => html.slice(html.indexOf('<head>') + 6, html.indexOf('</
 // and the search, an element a line so that a diff can be read.
 function plainPage(html) {
   return mainOf(html)
+    .replace(/<picture><source type="image\/avif" srcSet="\/f\/photo-[0-9a-f]{8}\.avif"\/><source type="image\/webp" srcSet="\/f\/avatar-[0-9a-f]{8}\.webp"\/>(<img[^>]*>)<\/picture>/, '$1')
     .replace(/<section class="episode-card[\s\S]*?<\/section>/, '')
     .replace(/<section id="finder"[\s\S]*?<\/section>/, '')
     .replace(/href="\/out\/([a-z0-9-]+)\?v=[^"&]+&amp;s=[a-z]+"/g, (_, key) => {
@@ -94,13 +96,13 @@ test('without the card, the page is the approved page, element for element', () 
   const html = renderPage({ view: { viewId: '00000000-0000-4000-8000-000000000000', platform: 'direct' }, latest: null });
   if (process.env.UPDATE_PAGE) writeFileSync(new URL('./fixtures/page-main.html', import.meta.url), plainPage(html));
   assert.equal(plainPage(html), fixture('page-main.html'));
-  assert.ok(!html.includes('episode-card'));
-  assert.ok(!/<script/i.test(html.replace(/<section id="finder"[\s\S]*?<\/section>/, '').replace(/<script data-view="[0-9a-f-]+">[\s\S]*?<\/script>/, '')), 'no client-side JavaScript but the search and the visit');
+  assert.ok(!html.includes('class="episode-card"'));
+  assert.ok(!/<script/i.test(html.replace(/<section id="finder"[\s\S]*?<\/section>/, '').replace(/<script type="application\/json" id="finder-data">[\s\S]*?<\/script><script>[\s\S]*?<\/script>/, '').replace(/<script data-view="[0-9a-f-]+">[\s\S]*?<\/script>/, '')), 'no client-side JavaScript but the search and the visit');
 });
 
 test('with the card, everything else is still the approved page', () => {
   const html = renderPage({ view: { viewId: '00000000-0000-4000-8000-000000000000', platform: 'ig' }, latest: checkLatest(SITE_DATA) });
-  assert.ok(html.includes('episode-card'));
+  assert.ok(html.includes('class="episode-card"'));
   assert.equal(plainPage(html), fixture('page-main.html'));
 });
 
@@ -121,19 +123,58 @@ test('every link and icon of the old page is still on this one', () => {
   }
 });
 
-test('the head is the old head, with globals.css in place of the Next.js files', () => {
-  const html = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: null });
+test('the head: everything the old one said, and nothing that has to arrive before the page is drawn', () => {
+  const head = headOf(renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: null }));
   const old = OLD_HEAD
     .replace('<meta name="viewport" content="width=device-width, initial-scale=1"/>', '') // Next.js wrote it twice
-    .replace(/<link rel="stylesheet" href="\/_next\/[^"]+" data-precedence="next"\/>/, '<link rel="stylesheet" href="/globals.css"/>')
-    .replace(/<link rel="preload" as="script"[^>]*\/>/, '');
+    .replace(/<link rel="(?:stylesheet|preload|preconnect)"[^>]*\/>/g, '')
+    .replace(/<link href="https:\/\/fonts\.googleapis\.com[^>]*\/>/, '');
   // The share tags are the one addition (the old page had none).
-  const head = headOf(html);
-  const shareTags = head.slice(head.indexOf('<meta property="og:type"'), head.indexOf('<link href="https://fonts.googleapis.com/css2'));
+  const shareTags = head.slice(head.indexOf('<meta property="og:type"'));
   assert.match(shareTags, /og:title" content="Ryan Peterman"/);
   assert.match(shareTags, /og:image" content="https:\/\/www\.ryanlpeterman\.dev\/share\.png"/);
   assert.match(shareTags, /twitter:card" content="summary_large_image"/);
-  assert.equal(head.replace(shareTags, ''), old);
+  assert.equal(head.replace(shareTags, '').replace(/<style>[\s\S]*?<\/style>/, '').replace(/<link rel="preload"[^>]*\/>/g, ''), old);
+  assert.ok(!/rel="stylesheet"|@import/.test(head));
+});
+
+test('what the page loads is its own, and every file it names is there', () => {
+  const html = renderPage({ view: { viewId: 'abc12345', platform: 'ig' }, latest: checkLatest(SITE_DATA) });
+  const files = new Set([...html.matchAll(/\/f\/[a-z]+-[0-9a-f]{8}\.[a-z0-9]+/g)].map((m) => m[0]));
+  assert.equal(files.size, 5);
+  for (const f of files) assert.ok(readFileSync(new URL(`../../static${f}`, import.meta.url)).length > 1000);
+  for (const [, src] of html.replace(/<script[\s\S]*?<\/script>/g, '').matchAll(/(?:src|srcSet)="([^"]+)"/g)) assert.ok(src.startsWith('/'), src);
+  // The name's font holds only these letters (readme.md, "Speed").
+  assert.equal(/class="profile-name">([^<]+)/.exec(html)[1], 'Ryan Peterman');
+  // All but the search's results is drawn with the first of the text's fonts.
+  const seen = html.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '');
+  assert.deepEqual([...seen].filter((c) => !/[\x20-\x7e\u00a0·–—‘’“”•…]/.test(c)), []);
+});
+
+test('the top of the page is sent before the site\'s data is there', async () => {
+  forgetSiteData();
+  let answer;
+  const { env } = fakeEnv();
+  env.LINKS.get = () => new Promise((resolve) => { answer = () => resolve(SITE_DATA); });
+  const response = await worker.fetch(new Request('https://www.ryanlpeterman.dev/', { headers: { 'user-agent': SAFARI } }), env, { waitUntil() {} });
+  const reader = response.body.getReader(), decode = (r) => new TextDecoder().decode(r.value);
+  const top = decode(await reader.read());
+  assert.ok(top.includes('Search every episode') && !top.includes('class="links"'));
+  answer();
+  assert.ok(decode(await reader.read()).includes('class="episode-card"'));
+  assert.equal((await reader.read()).done, true);
+});
+
+test('/thumb: the small picture, kept an hour; YouTube itself when it cannot be read', async () => {
+  const at = (path) => new URL(`https://www.ryanlpeterman.dev${path}`);
+  const asked = [];
+  const ok = await handleThumb(at('/thumb/qHrXR1KYVjg.jpg'), async (u) => { asked.push(u); return new Response('jpg'); });
+  assert.deepEqual([ok.status, ok.headers.get('content-type'), ok.headers.get('cache-control'), asked[0]], [200, 'image/jpeg', 'public, max-age=3600', 'https://i.ytimg.com/vi/qHrXR1KYVjg/mqdefault.jpg']);
+  for (const bad of [async () => new Response('', { status: 404 }), async () => { throw new Error('down'); }]) {
+    const r = await handleThumb(at('/thumb/qHrXR1KYVjg.jpg'), bad);
+    assert.deepEqual([r.status, r.headers.get('location'), r.headers.get('cache-control')], [302, 'https://i.ytimg.com/vi/qHrXR1KYVjg/mqdefault.jpg', 'no-store']);
+  }
+  assert.equal((await handleThumb(at('/thumb/../x.jpg'))).status, 404);
 });
 
 test('the 404 page is the old one', () => {
@@ -167,9 +208,9 @@ test('the card: guest, credential and thumbnail as one link through /go, under t
   assert.ok(card.includes('>Latest episode: <span>Mitchell Hashimoto</span><'));
   assert.ok(card.includes('>Co-Creator of HashiCorp<'));
   assert.ok(!card.includes('How To Be A Great Engineer'), 'the YouTube title mostly repeats the credential');
-  assert.ok(card.includes('src="https://i.ytimg.com/vi/qHrXR1KYVjg/hqdefault.jpg"'));
+  assert.ok(card.includes('src="/thumb/qHrXR1KYVjg.jpg"'));
   assert.deepEqual([...card.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ['/go/hashimoto-yt-site?v=11111111-2222-4333-8444-555555555555&amp;s=ig']);
-  assert.ok(html.indexOf('The Peterman Pod') < html.indexOf('episode-card') && html.indexOf('episode-card') < html.indexOf('>Compose<'));
+  assert.ok(html.indexOf('>The Peterman Pod<') < html.indexOf('class="episode-card') && html.indexOf('class="episode-card') < html.indexOf('>Compose<'));
   // Text is escaped.
   const hostile = renderPage({ view: { viewId: 'abc12345', platform: 'direct' }, latest: checkLatest({ latest: { ...LATEST, guest: '<b>x</b>', credential: 'a "b" & c' } }) });
   assert.ok(hostile.includes('&lt;b&gt;x&lt;/b&gt;') && hostile.includes('a &quot;b&quot; &amp; c'));
@@ -184,7 +225,7 @@ test('GET /: one view logged with the id the page links carry, card from site:da
   assert.match(res.headers.get('cache-control'), /no-cache/);
   assert.equal(res.headers.get('set-cookie'), null);
   const html = await res.text();
-  assert.ok(html.includes('episode-card'));
+  assert.ok(html.includes('class="episode-card"'));
   assert.ok(reads.includes('site:data') && !reads.includes('site:data:preview'));
   assert.equal(rows.length, 1);
   const row = rowObject(rows[0]);
@@ -226,7 +267,7 @@ test('missing or malformed site:data: the page without the card, never an error'
     const res = await call(env, 'https://www.ryanlpeterman.dev/', { headers: { 'user-agent': SAFARI } });
     assert.equal(res.status, 200);
     const html = await res.text();
-    assert.ok(!html.includes('episode-card'));
+    assert.ok(!html.includes('class="episode-card"'));
     assert.ok(html.includes('The Peterman Pod'));
   }
 });

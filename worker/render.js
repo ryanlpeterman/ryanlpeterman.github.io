@@ -1,13 +1,14 @@
 // The page, as one HTML string: no React; the only client-side JavaScript is
-// the episode search's (worker/finder.js) and the visit's (client/seen.js). static/globals.css draws it: three
+// the episode search's (worker/finder.js) and the visit's (client/seen.js). static/globals.css, put inside the page by scripts/styles.mjs, draws it: three
 // text sizes, no glow, nothing that moves (Ryan, 2026-12-25). The page he
 // approved is worker/test/fixtures/page-main.html. Every outbound link goes through
 // the Worker: /out/<key> for the page's own links (worker/site.js), /go/<code>
 // for the latest episode, each carrying the view's id and platform so a click
 // joins its view.
-import { finder } from './finder.js';
+import { finder, finderScripts } from './finder.js';
 import { SEEN_CLIENT } from './seen-client.js';
 import { ICONS } from './icons.js';
+import { FILES, STYLES } from './styles.js';
 import { ABOUT, META, POSTS, PROFILE, ROWS, SOCIALS } from './site.js';
 
 export function escapeHtml(value) {
@@ -27,14 +28,13 @@ const ext = (href, attrs, inner) => `<a href="${href}" target="_blank" rel="noop
 function head({ noindex = false } = {}) {
   return '<meta charSet="utf-8"/>'
     + '<meta name="viewport" content="width=device-width, initial-scale=1"/>'
-    + (noindex ? '' : '<link rel="preload" as="image" href="/avatar.png"/>')
-    + '<link rel="stylesheet" href="/globals.css"/>'
+    + (noindex ? '' : `<link rel="preload" as="image" type="image/avif" href="${FILES.photo}" fetchpriority="high"/>`)
+    + `<link rel="preload" as="font" type="font/woff2" href="${FILES.text}" crossorigin="anonymous"/>`
+    + `<style>${STYLES}</style>`
     + (noindex ? '<meta name="robots" content="noindex"/>' : '')
     + '<meta name="theme-color" content="#0f0e0d"/>'
     + '<link rel="icon" href="/favicon.ico" sizes="32x32 64x64"/>'
     + '<link rel="icon" type="image/png" href="/favicon.png"/>'
-    + '<link rel="preconnect" href="https://fonts.googleapis.com"/>'
-    + '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>'
     + `<title>${escapeHtml(META.title)}</title>`
     + `<meta name="description" content="${escapeHtml(META.description)}"/>`
     // What a link to the page shows when it is shared.
@@ -43,8 +43,7 @@ function head({ noindex = false } = {}) {
       + `<meta property="og:title" content="${escapeHtml(META.title)}"/><meta property="og:description" content="${escapeHtml(META.description)}"/>`
       + '<meta property="og:image" content="https://www.ryanlpeterman.dev/share.png"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="628"/>'
       + '<meta property="og:image:alt" content="Every episode, searchable"/><meta name="twitter:card" content="summary_large_image"/>'
-    ))
-    + '<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&amp;display=swap" rel="stylesheet"/>';
+    ));
 }
 
 const document = (headHtml, bodyHtml) => `<!DOCTYPE html><html lang="en"><head>${headHtml}</head><body>${bodyHtml}</body></html>`;
@@ -95,11 +94,14 @@ function posts(view) {
   return `<div><h2 class="section-label">Posts</h2><ul class="post-links">${items}</ul></div>`;
 }
 
+// The picture comes through this Worker (worker/thumb.js), 320 pixels wide: no
+// second connection, and a tenth of YouTube's full size.
 // The latest episode, for every visitor: guest and credential under the podcast's row,
 // which already has the platform icons. `latest` has been checked
 // (worker/data.js); the line opens YouTube, or the first app with a code.
 export function thumbnailOf(latest) {
-  return latest.thumbnail || `https://i.ytimg.com/vi/${latest.youtubeId}/hqdefault.jpg`;
+  const id = /\/vi\/([^/]+)\//.exec(latest.thumbnail || '');
+  return `/thumb/${id ? id[1] : latest.youtubeId}.jpg`;
 }
 
 function card(latest, view) {
@@ -114,20 +116,30 @@ function card(latest, view) {
     + '</section>';
 }
 
+// The page in two pieces, so the first can be on its way while the site's data
+// is read: everything above the podcast's row, then the rest. The scripts come
+// last, after all there is to see.
 // view: { viewId, platform }; latest: checked site data's latest, or null.
-export function renderPage({ view, latest, episodes }) {
-  const main = '<main class="page">'
-    + '<div><img class="avatar" src="/avatar.png" alt="Ryan Peterman" width="92" height="92"/></div>'
+export function pageTop({ view }) {
+  return `<!DOCTYPE html><html lang="en"><head>${head()}</head><body><main class="page">`
+    + `<div><picture><source type="image/avif" srcSet="${FILES.photo}"/><source type="image/webp" srcSet="${FILES.avatar}"/><img class="avatar" src="/avatar.png" alt="Ryan Peterman" width="92" height="92"/></picture></div>`
     + `<h1 class="profile-name">${escapeHtml(PROFILE.name)}</h1>`
     + `<p class="profile-bio">${PROFILE.bio.map(escapeHtml).join('<br/>')}</p>`
     + socialRow(view)
-    + finder(view, episodes)
-    + rows(view, latest)
+    + finder(view);
+}
+
+export function pageRest({ view, latest, episodes }) {
+  return rows(view, latest)
     + about(view)
     + posts(view)
-    + '</main>';
-  return document(head(), main + `<script data-view="${escapeHtml(view.viewId)}">${SEEN_CLIENT}</script>`);
+    + '</main>'
+    + `<script data-view="${escapeHtml(view.viewId)}">${SEEN_CLIENT}</script>`
+    + finderScripts(episodes)
+    + '</body></html>';
 }
+
+export const renderPage = (page) => pageTop(page) + pageRest(page);
 
 export function renderNotFound() {
   return document(

@@ -21,7 +21,7 @@ import { cardResponse, isPreviewer, lookup } from './go.js';
 import { logEvent } from './log.js';
 import { DESIGN } from './design.js';
 import { deviceOf, inApp, platformOf, refHost, tagsOf } from './platform.js';
-import { renderNotFound, renderPage } from './render.js';
+import { pageRest, pageTop, renderNotFound } from './render.js';
 import { OUT, PROFILE, SUBSTACK, ZUCK_POST } from './site.js';
 
 const VIEW_ID = /^[0-9a-f-]{8,40}$/i;
@@ -47,7 +47,6 @@ const common = (request) => {
 
 export async function handlePage(request, env, ctx) {
   const url = new URL(request.url);
-  const { latest, episodes } = await loadSite(env);
   const referer = request.headers.get('referer') || '';
   const { userAgent, ...where } = common(request);
   const tags = tagsOf(url.searchParams);
@@ -55,8 +54,18 @@ export async function handlePage(request, env, ctx) {
     viewId: crypto.randomUUID(),
     platform: platformOf({ path: url.pathname, s: url.searchParams.get('s') || '', referer, userAgent, source: tags.source })
   };
-  const response = htmlResponse(request, renderPage({ view, latest, episodes }));
-  ctx.waitUntil(logEvent(env, {
+  // The top of the page leaves before the site's data is read.
+  const site = loadSite(env);
+  const top = new TextEncoder().encode(pageTop({ view }));
+  const body = new ReadableStream({
+    start(controller) { controller.enqueue(top); },
+    async pull(controller) {
+      controller.enqueue(new TextEncoder().encode(pageRest({ view, ...await site })));
+      controller.close();
+    }
+  }, { highWaterMark: 0 });
+  const response = htmlResponse(request, body);
+  ctx.waitUntil(site.then(({ latest }) => logEvent(env, {
     kind: 'view',
     path: url.pathname,
     episode: latest ? latest.episode : null,
@@ -65,7 +74,7 @@ export async function handlePage(request, env, ctx) {
     ref_host: refHost(referer),
     data: JSON.stringify({ design: DESIGN, inapp: inApp(userAgent) ? 1 : 0, ...tags }),
     ...where
-  }));
+  })));
   return response;
 }
 
