@@ -546,3 +546,16 @@ test('a slow read that fails does not put older cards back over a newer read', a
   assert.equal((await loadLatest(env, 60_002)).guest, 'Newer Guest');
   forgetSiteData();
 });
+
+// podcast-production's links job (links/lib/site.mts, pageShowsEpisode) reads the live page
+// after every publish and alerts when it cannot find the latest episode there: the card's
+// /go/<code> (YouTube, else the first app with one), or /out/reel-<episode> in the trending row.
+// Twice a redesign here moved the episode and the job alerted on a correct page (2026-12-23,
+// 2027-01-02). A page that shows the latest episode another way must change that check too.
+test('every visitor\'s page links the latest episode where the links job looks for it', async () => {
+  const shows = (html) => /\/go\/hashimoto-yt-site(?![a-z0-9-])/.test(html) || /\/out\/reel-e079(?![a-z0-9-])/.test(html);
+  for (const query of ['', '?s=ig', '?s=fb', '?s=th', '?s=tt', '?s=x', '?s=li', '?s=yt']) {
+    assert.ok(shows(await pageFor(query)), `trending set, ${query || 'direct'}`);
+    assert.ok(shows(await pageFor(query, null)), `no trending, ${query || 'direct'}`);
+  }
+});
